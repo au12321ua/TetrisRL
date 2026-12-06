@@ -99,6 +99,20 @@ tests/             pytest suite
 
 Thanks to misakamm (御坂美琴) for publishing [tetr-ai](https://github.com/misakamm/tetr-ai). TetrisRL includes a port of its V2.0 current-piece heuristic, in Python and C++, which serves as the baseline above. It also borrows several of its board features and uses it to shortlist candidates when computing training targets. See [credits](docs/credits.md) for the porting scope and research background.
 
+## Citation
+
+If you use this work, please cite:
+
+```bibtex
+@software{tetrisrl2026,
+  author = {au12321ua},
+  title  = {TetrisRL: a self-play value network for straight-drop Tetris},
+  year   = {2026},
+  url    = {https://github.com/au12321ua/TetrisRL},
+  version = {0.1.0}
+}
+```
+
 ## License
 
 The original code and the released weights are MIT-licensed ([LICENSE](LICENSE)). The tetr-ai port keeps the upstream author's copyright and MIT notice ([THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)).

@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use TetrisRL, please cite it as below."
+title: "TetrisRL: a self-play value network for straight-drop Tetris"
+authors:
+  - alias: au12321ua
+type: software
+version: 0.1.0
+license: MIT
+repository-code: "https://github.com/au12321ua/TetrisRL"
+date-released: 2026-12-06

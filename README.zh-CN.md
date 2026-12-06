@@ -99,6 +99,20 @@ tests/             pytest 测试
 
 感谢 misakamm（御坂美琴）公开 [tetr-ai](https://github.com/misakamm/tetr-ai)。TetrisRL 移植了它 V2.0 版只看当前块的启发式评分，有 Python 和 C++ 两个实现，用作上文的对比基线。本项目还借用了它的若干棋盘特征，并在计算训练目标时用它筛选候选落点。移植范围和研究背景见[致谢与来源](docs/credits.md)。
 
+## 引用
+
+如果使用了本项目，请引用：
+
+```bibtex
+@software{tetrisrl2026,
+  author = {au12321ua},
+  title  = {TetrisRL: a self-play value network for straight-drop Tetris},
+  year   = {2026},
+  url    = {https://github.com/au12321ua/TetrisRL},
+  version = {0.1.0}
+}
+```
+
 ## 许可
 
 原创代码和发布的权重采用 MIT 许可（[LICENSE](LICENSE)）。tetr-ai 移植部分保留上游作者的版权和 MIT 许可声明（[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)）。
