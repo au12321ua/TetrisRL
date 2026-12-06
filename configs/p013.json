@@ -1,0 +1,41 @@
+{
+  "device": "cuda",
+  "game": {
+    "randomizer": "iid",
+    "rules": "project_rules_v2",
+    "width": 10,
+    "height": 10,
+    "max_pieces": 300000
+  },
+  "training": {
+    "arch": "spatial_geom10",
+    "plane_set": "e3",
+    "train_heights": "7,8,10,12,16,20",
+    "rollout_slots": 252,
+    "slot_steps": 128,
+    "rounds": 1200,
+    "buffer_capacity": 3000000,
+    "batch_size": 1020,
+    "updates_per_round": 500,
+    "learning_rate": 0.0003,
+    "learning_rate_final": 3e-05,
+    "lr_decay_start": 400,
+    "lr_decay_rounds": 800,
+    "lr_batch_stages": "1201:1.5e-5:2040,2101:7.5e-6:4080",
+    "gamma": 0.99,
+    "epsilon_points": "0:0.10,300:0.001",
+    "target_ema": 0.2,
+    "average_tau": 0.02,
+    "target_mode": "sampled",
+    "piece_target": "iid_tetrai8",
+    "n_step": 1,
+    "target_forward": "readout_fp16",
+    "compile": true,
+    "seed": 101,
+    "rollout_seed": 120000000,
+    "rollout_seed_span": 2000000,
+    "validate_every": 100,
+    "validation": "external",
+    "validation_seed": 126000000
+  }
+}

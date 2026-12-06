@@ -1,0 +1,31 @@
+{
+  "recommended": "p013-s101-r1200-avg",
+  "models": {
+    "p013-s101-r1200-avg": {
+      "file": "p013-s101-r1200-avg.pt",
+      "name": "Board value network",
+      "route": "P-013",
+      "architecture": "spatial_geom10",
+      "training_seed": 101,
+      "round": 1200,
+      "weights": "parameter_average",
+      "encoding_version": 1,
+      "rules": "project_rules_v2",
+      "piece_source": "iid",
+      "board_width": 10,
+      "training_heights": [
+        7,
+        8,
+        10,
+        12,
+        16,
+        20
+      ],
+      "parameters": 79345,
+      "report": "docs/technical-report.md",
+      "config": "configs/p013.json",
+      "sha256": "c7baaf8d5aec8137415c6aec7edfc60d55ab1406fd44ccf2db1c69ecf8595677",
+      "license": "MIT"
+    }
+  }
+}

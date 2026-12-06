@@ -1,0 +1,104 @@
+{
+  "width": 10,
+  "randomizer": "iid",
+  "rules": "project_rules_v2",
+  "initial_board": "empty",
+  "action_space": "straight_drop",
+  "piece_information": "current_piece_only",
+  "model_sha256": "c7baaf8d5aec8137415c6aec7edfc60d55ab1406fd44ccf2db1c69ecf8595677",
+  "groups": {
+    "p013-h10": {
+      "height": 10,
+      "max_pieces": 300000,
+      "seed_start": 140000000,
+      "episode_count": 128,
+      "survival_milestones": [
+        100000,
+        300000
+      ],
+      "policies": {
+        "p013-s101-r1200-avg": "P-013 第 1200 轮，FP32 reference",
+        "tetr-ai-v2": "P-011 A 组，固定整数评分",
+        "pooled-dt8-s101-r1200-avg": "P-010 第 1200 轮，FP32",
+        "p013-s101-r1800-avg": "P-013 第 1800 轮，FP32 reference",
+        "p013-s101-r2400-avg": "P-013 第 2400 轮，graph_fp32"
+      }
+    },
+    "p013-h20": {
+      "height": 20,
+      "max_pieces": 100000,
+      "seed_start": 140001000,
+      "episode_count": 100,
+      "survival_milestones": [
+        100000
+      ],
+      "policies": {
+        "p013-s101-r1200-avg": "P-013 第 1200 轮，FP32 reference",
+        "tetr-ai-v2": "P-011 B 组，固定整数评分",
+        "pooled-dt8-s101-r1200-avg": "P-010 第 1200 轮，FP32"
+      }
+    },
+    "p014-h20-long": {
+      "height": 20,
+      "max_pieces": 30000000,
+      "seed_start": 140001000,
+      "episode_count": 10,
+      "survival_milestones": [
+        1000000,
+        3000000,
+        5000000,
+        10000000,
+        30000000
+      ],
+      "policies": {
+        "p013-s101-r1200-avg": "P-014 第 1200 轮，graph_fp32",
+        "tetr-ai-v2": "P-014 原生固定整数评分，扩展到最终上限"
+      }
+    }
+  },
+  "bootstrap_repeats": 20000,
+  "bootstrap_comparisons": [
+    {
+      "group": "p013-h10",
+      "first": "p013-s101-r1200-avg",
+      "second": "tetr-ai-v2",
+      "field": "lines",
+      "rng_seed": 912410
+    },
+    {
+      "group": "p013-h10",
+      "first": "p013-s101-r1200-avg",
+      "second": "pooled-dt8-s101-r1200-avg",
+      "field": "lines",
+      "rng_seed": 912610
+    },
+    {
+      "group": "p013-h20",
+      "first": "p013-s101-r1200-avg",
+      "second": "tetr-ai-v2",
+      "field": "reached_cap_alive",
+      "rng_seed": 912420
+    },
+    {
+      "group": "p013-h20",
+      "first": "p013-s101-r1200-avg",
+      "second": "pooled-dt8-s101-r1200-avg",
+      "field": "reached_cap_alive",
+      "rng_seed": 912620
+    },
+    {
+      "group": "p013-h10",
+      "first": "p013-s101-r2400-avg",
+      "second": "p013-s101-r1800-avg",
+      "field": "lines",
+      "rng_seed": 743
+    },
+    {
+      "group": "p013-h10",
+      "first": "p013-s101-r2400-avg",
+      "second": "p013-s101-r1200-avg",
+      "field": "lines",
+      "rng_seed": 743
+    }
+  ]
+}
