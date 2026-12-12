@@ -28,11 +28,12 @@ uv run --locked pytest -q
 ```bash
 uv run --locked scripts/play.py --policy both --seed 900100
 uv run --locked scripts/play.py --policy both --height 10 --seed 900100 --max-pieces 56 --gif out/demo.gif
+uv run --locked scripts/play.py --policy p020-s101-r1500-avg --height 20
 uv run --locked scripts/play.py --policy p013-s101-r1200-avg --height 20
 uv run --locked scripts/evaluate.py --policy both --preset quick --output out/quick.json
 ```
 
-观战和 `quick` 里的 `both` 会选择[模型索引](../models/index.json)中的推荐项与 tetr-ai 同场。当前随仓提供第 1200 轮模型。自己的平均快照用 `--checkpoint out/base/run.snapshots/average-001200.pt` 代替 `--policy both`。按空格暂停，R 重开，Esc 退出。
+观战和 `quick` 里的 `both` 会选择[模型索引](../models/index.json)中的推荐项与 tetr-ai 同场。v0.2.0 默认使用第 1500 轮，保留第 1200 轮。自己的平均快照用 `--checkpoint out/base/run.snapshots/average-001200.pt` 代替 `--policy both`。按空格暂停，R 重开，Esc 退出。
 
 ## 训练、分叉和断点恢复
 
@@ -65,25 +66,27 @@ uv run --locked scripts/build_starts.py --collection out/collection --model mode
 
 ## 按冻结协议核对模型
 
-以下示例使用第 1200 轮。评估按协议中的 SHA-256 查找模型，即使推荐项改变，也会选择对应权重。第 1500 轮的统计已可离线复算，实机重放需该轮的参数平均快照。第 1300、1400 轮只提供指纹和结果。若持有未随仓分发的原始快照，可用 `--model` 指定文件。摘要不匹配时程序会拒绝运行。
+评估按协议中的 SHA-256 查找模型，即使推荐项改变，也会选择对应权重。第 1200 和 1500 轮可直接重放。第 1300、1400 轮和同轮常规续训对照只提供指纹和结果。若持有未随仓分发的原始快照，可用 `--model` 指定文件。摘要不匹配时程序会拒绝运行。
 
 ### 10×10 无上限对局
 
 ```bash
 uv run --locked scripts/evaluate_complete.py --round 1200 --verify-prefix
-uv run --locked scripts/evaluate_complete.py --round 1200 --output out/h10-r1200
+uv run --locked scripts/evaluate_complete.py --round 1500 --verify-prefix
+uv run --locked scripts/evaluate_complete.py --round 1500 --output out/h10-r1500
 ```
 
-第一条核对 128 局各自的前 64 步，第二条一直运行到每局都自然出局。每 16,384 步保存一次累计行数、棋盘和发块状态，中断后用相同命令继续。`report.json` 中的 `episodes` 可按种子与[逐局数据](../results/h10-complete/episodes.csv)核对。切换快照时更换 `--round` 和输出目录。
+前两条分别核对两版模型 128 局各自的前 64 步，第三条一直运行到每局都自然出局。每 16,384 步保存一次累计行数、棋盘和发块状态，中断后用相同命令继续。`report.json` 中的 `episodes` 可按种子与[逐局数据](../results/h10-complete/episodes.csv)核对。切换快照时更换 `--round` 和输出目录。
 
 ### 10×20 长局采样
 
 ```bash
 uv run --locked scripts/evaluate_lifetime.py --protocol results/h20-lifetime/protocol.json --output out/h20-r1200-check --smoke
-uv run --locked scripts/evaluate_lifetime.py --protocol results/h20-lifetime/protocol.json --output out/h20-r1200
+uv run --locked scripts/evaluate_lifetime.py --protocol results/h20-lifetime/r1500.json --output out/h20-r1500-check --smoke
+uv run --locked scripts/evaluate_lifetime.py --protocol results/h20-lifetime/r1500.json --output out/h20-r1500
 ```
 
-第一条只重放第 0 组和首套续玩。第二条执行完整网络协议，耗时较长。两者要使用不同目录。下表是短查的预期结果，各关都收取 64 次成功。
+前两条只重放各自第 0 组和首套续玩。第三条执行第 1500 轮的完整协议，耗时较长。不同协议和短查需要使用不同目录。下表是短查的预期结果，各关都收取 64 次成功。
 
 | 轮次 | 协议 | 采集块数 | 遇险次数 | 10 / 12 / 14 / 16 / 18 / 出局的尝试次数 |
 |---|---|---:|---:|---|
@@ -97,9 +100,10 @@ uv run --locked scripts/evaluate_lifetime.py --protocol results/h20-lifetime/pro
 ```bash
 uv run --locked scripts/verify_recovery.py --arm tetrai --entries 20
 uv run --locked scripts/verify_recovery.py --arm p013_to_14 --entries 20
+uv run --locked scripts/verify_recovery.py --arm mixed1500 --entries 20
 ```
 
-两条命令各重放前 20 个入口的 200 次续玩。省略 `--entries` 将核对该组全部 30,000 次续玩。换手实验中原模型达到均高 14 后由 tetr-ai 接管。[数据字典](../results/recovery/README.md)给出各组命名、祖先编号和换手时刻。
+三条命令各重放前 20 个入口的 200 次续玩。省略 `--entries` 将核对该组全部 30,000 次续玩。换手实验中原模型达到均高 14 后由 tetr-ai 接管。[数据字典](../results/recovery/README.md)给出各组命名、祖先编号和换手时刻。
 
 ## 首发预设和报告插图
 

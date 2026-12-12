@@ -1,5 +1,10 @@
 # 致谢与来源
 
+## 项目贡献者
+
+- [au12321ua](https://github.com/au12321ua) 负责项目设计、实验方案和模型发布。
+- [OpenAI Codex](https://github.com/openai/codex) 作为 AI 编程助手，参与了长局评估与险局训练代码的整理、测试、数据复算和中英文文档编写。
+
 ## MISAKAMM 的 tetr-ai V2.0
 
 感谢 MISAKAMM（御坂美琴）公开 tetr-ai 的策略、评分和评估细节。TetrisRL 使用的上游版本为 V2.0，提交 `b336d5dc36f957d0e20613bcc286cd8efc21f906`。版权与许可文本见[第三方版权声明](../THIRD_PARTY_NOTICES.md)。[上游版本](https://github.com/misakamm/tetr-ai/tree/b336d5dc36f957d0e20613bcc286cd8efc21f906) · [上游说明](https://raw.githubusercontent.com/misakamm/tetr-ai/b336d5dc36f957d0e20613bcc286cd8efc21f906/README.md)

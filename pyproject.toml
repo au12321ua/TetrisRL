@@ -1,7 +1,7 @@
 [project]
 name = "tetrisrl"
-version = "0.1.0"
-description = "Self-play value network for straight-drop Tetris, with a paired-seed evaluation against tetr-ai"
+version = "0.2.0"
+description = "Self-play value networks for straight-drop Tetris, with recovery training and long-game evaluation"
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.12"

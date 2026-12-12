@@ -33,19 +33,19 @@
 
 新模型的估计平均寿命是原模型的 **19.22 倍**（95% 区间 14.53～25.43），是 tetr-ai 直接长测均值的 **6.53 倍**（4.87～8.75）。主要改善在于棋盘堆高后更常脱险。两份模型来自同一个训练种子，区间只反映评估抽样误差。
 
-**模型下载。** 仓内已附[第 1200 轮权重](models/p013-s101-r1200-avg.pt)，默认使用这一版。第 1500 轮权重随后单独提供。无需下载任何权重，现在就能[复算两版成绩](results/README.md)。
+**模型下载。** 默认使用[第 1500 轮权重](models/p020-s101-r1500-avg.pt)。仓内也保留了[第 1200 轮权重](models/p013-s101-r1200-avg.pt)，用 `--policy p013-s101-r1200-avg` 即可指定。两份都是参数平均快照。[模型标识和 SHA-256 校验值](models/index.json) · [v0.2.0 更新说明](CHANGELOG.md)
 
 想了解模型是怎么练出来的，可以从这三篇文章读起。
 
-[安装与复现指南](docs/reproduction.md) · [模型索引](models/index.json)
+- [首版技术报告 · 棋盘价值网络](docs/technical-report.md)介绍第 1200 轮模型怎样给落点评分，以及第一批限长对局的成绩。
 - [棋盘快满了，俄罗斯方块 AI 还能救回来吗？](docs/recovery-training.md)从同一块 J 的两种放法说起，讲我们为什么让四路自玩专练险局。
 - [一局俄罗斯方块能玩多久？](docs/h20-lifetime.md)用一组真实计数，演示如何从险局续玩估计平均寿命。
 
 ## 观看对局
 
-![左侧是第 1200 轮模型，右侧是 tetr-ai V2.0，双方在 10×10 棋盘上使用相同的 56 个方块](docs/media/head-to-head.gif)
+![左侧是第 1500 轮模型，右侧是 tetr-ai V2.0，双方在 10×10 棋盘上使用相同的 56 个方块](docs/media/head-to-head.gif)
 
-左侧为第 1200 轮模型，右侧为 tetr-ai V2.0。双方在 10×10 棋盘上使用同一条发块序列的前 56 块（种子 900100）。动图用来观察落子方式，表中成绩来自单独的评估。
+左侧为第 1500 轮模型，右侧为 tetr-ai V2.0。双方在 10×10 棋盘上使用同一条发块序列的前 56 块（种子 900100）。动图用来观察落子方式，表中成绩来自单独的评估。
 
 克隆仓库并准备好 Python 3.12 和 [uv](https://docs.astral.sh/uv/) 后，在仓库根目录运行下列命令即可用 CPU 观战。按**空格**暂停，按 **R** 重开。
 
@@ -67,12 +67,22 @@ uv run --locked scripts/train.py --fork-from out/base/run.checkpoints --output-d
 
 第一条命令只在 CPU 上试跑两小轮。后两条用于正式训练，需要 Linux、CUDA 和支持 C++17 的编译器。险局续训从你自己生成的完整训练断点分叉。随仓的推理权重不含优化器和回放缓冲区。
 
-[技术报告](docs/technical-report.md) · [寿命评估方法](docs/h20-lifetime.md) · [安装与复现指南](docs/reproduction.md) · [模型索引](models/index.json)
+[安装与复现指南](docs/reproduction.md) · [模型索引](models/index.json)
 
 ## 致谢、引用与许可
 
-感谢 misakamm 开源 [tetr-ai V2.0](https://github.com/misakamm/tetr-ai)。我们把它移植到上面的规则下，也用它的评分为训练目标筛选落点，并沿用了部分棋盘特征。详见[致谢与移植说明](docs/credits.md)。
+感谢 misakamm 开源 [tetr-ai V2.0](https://github.com/misakamm/tetr-ai)。我们把它移植到上面的规则下，也用它的评分为训练目标筛选落点，并沿用了部分棋盘特征。详见[项目贡献者、致谢与移植说明](docs/credits.md)。
 
-引用时请注明使用的版本。[CITATION.cff](CITATION.cff) 对应[首发版 v0.1.0](https://github.com/au12321ua/TetrisRL/releases/tag/v0.1.0)。引用本次更新时请同时注明 Git 提交号。
+引用时请注明使用的版本和模型标识。见 [CITATION.cff](CITATION.cff) 或[首发版 v0.1.0](https://github.com/au12321ua/TetrisRL/releases/tag/v0.1.0)。
+
+```bibtex
+@software{tetrisrl2026,
+  author  = {au12321ua},
+  title   = {TetrisRL: a self-play value network for straight-drop Tetris},
+  year    = {2026},
+  url     = {https://github.com/au12321ua/TetrisRL},
+  version = {0.2.0}
+}
+```
 
 原创代码和发布的权重采用 [MIT 许可](LICENSE)，移植部分保留 [tetr-ai 的版权和 MIT 声明](THIRD_PARTY_NOTICES.md)。

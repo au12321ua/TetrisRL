@@ -33,19 +33,19 @@ Both models have 79,345 parameters. We trained the first for 1,200 rounds across
 
 The newer model’s estimated mean lifetime was **19.22 times** the original model’s (95% CI 14.53–25.43) and **6.53 times** the heuristic’s direct mean (4.87–8.75). It recovered more often once the stack was high. These intervals describe evaluation uncertainty for the models we tested. We used one training seed.
 
-**Weights.** The [round 1,200 model](models/p013-s101-r1200-avg.pt) is bundled and runs by default. The round 1,500 weights will follow separately. You can already [recompute both models’ results](results/README.md) without either file.
+**Weights.** The [round 1,500 model](models/p020-s101-r1500-avg.pt) runs by default. The [round 1,200 model](models/p013-s101-r1200-avg.pt) remains available with `--policy p013-s101-r1200-avg`. Both files contain averaged parameters. [Model IDs and SHA-256 checksums](models/index.json) · [v0.2.0 changes](CHANGELOG.md)
 
 Three articles in Chinese tell the story behind these results.
 
-[Installation and reproduction (Chinese)](docs/reproduction.md) · [Model registry](models/index.json)
+- [The original board value network](docs/technical-report.md) explains how the round 1,200 model scores placements and how it fared in the first capped games.
 - [Can the model recover when the board fills up?](docs/recovery-training.md) starts with two ways to place a J and follows the experiments that led us to change four of the parallel games.
 - [How long does a game last?](docs/h20-lifetime.md) works through an example using the recorded counts to estimate mean lifetime.
 
 ## Watch a game
 
-![Round 1,200 on the left and tetr-ai V2.0 on the right, playing the same 56 pieces on 10×10 boards](docs/media/head-to-head.gif)
+![Round 1,500 on the left and tetr-ai V2.0 on the right, playing the same 56 pieces on 10×10 boards](docs/media/head-to-head.gif)
 
-Round 1,200 plays on the left and tetr-ai V2.0 on the right. Both get the same first 56 pieces on a 10×10 board (seed 900100). The clip shows how they play. The table above uses separate evaluation runs.
+Round 1,500 plays on the left and tetr-ai V2.0 on the right. Both get the same first 56 pieces on a 10×10 board (seed 900100). The clip shows how they play. The table above uses separate evaluation runs.
 
 From a clone of this repository with Python 3.12 and [uv](https://docs.astral.sh/uv/), open a CPU demo with the following command. Press **Space** to pause or **R** to restart.
 
@@ -67,12 +67,22 @@ uv run --locked scripts/train.py --fork-from out/base/run.checkpoints --output-d
 
 The first command runs two tiny CPU rounds. The next two run full training on Linux with CUDA and a C++17 compiler. The recovery run continues from your own full training checkpoint. The bundled inference weights lack the optimizer and replay buffer.
 
-[Technical report (Chinese)](docs/technical-report.md) · [Lifetime estimation (Chinese)](docs/h20-lifetime.md) · [Installation and reproduction (Chinese)](docs/reproduction.md) · [Model registry](models/index.json)
+[Installation and reproduction (Chinese)](docs/reproduction.md) · [Model registry](models/index.json)
 
 ## Credits, citation and license
 
-Thanks to misakamm for [tetr-ai V2.0](https://github.com/misakamm/tetr-ai). Our port plays by the rules above. We also use its scoring to shortlist placements for training targets and borrow several board features. See [credits and porting details (Chinese)](docs/credits.md).
+Thanks to misakamm for [tetr-ai V2.0](https://github.com/misakamm/tetr-ai). Our port plays by the rules above. We also use its scoring to shortlist placements for training targets and borrow several board features. See [contributors, credits and porting details (Chinese)](docs/credits.md).
 
-Please cite the version you use. [CITATION.cff](CITATION.cff) describes the [original v0.1.0 release](https://github.com/au12321ua/TetrisRL/releases/tag/v0.1.0). For this update, include the Git commit as well.
+Please cite the version you use and specify the model ID. See [CITATION.cff](CITATION.cff) or the [original v0.1.0 release](https://github.com/au12321ua/TetrisRL/releases/tag/v0.1.0).
+
+```bibtex
+@software{tetrisrl2026,
+  author  = {au12321ua},
+  title   = {TetrisRL: a self-play value network for straight-drop Tetris},
+  year    = {2026},
+  url     = {https://github.com/au12321ua/TetrisRL},
+  version = {0.2.0}
+}
+```
 
 The original code and released weights use the [MIT license](LICENSE). The port retains [tetr-ai’s copyright and MIT notice](THIRD_PARTY_NOTICES.md).

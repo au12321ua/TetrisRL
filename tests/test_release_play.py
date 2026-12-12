@@ -16,6 +16,7 @@ from tetrisrl.native.candidates import generate_candidates
 
 
 P013 = "p013-s101-r1200-avg"
+P020 = "p020-s101-r1500-avg"
 TETRAI = "tetr-ai-v2"
 
 
@@ -30,10 +31,11 @@ def trajectories(games, policies, limit):
     return frames
 
 
-def test_watch_and_batched_evaluation_agree():
+@pytest.mark.parametrize("name", [P013, P020])
+def test_watch_and_batched_evaluation_agree(name):
     config = _release_policies.release_config(10, 21)
     seeds = (900100, 900101)
-    model = _release_policies.load_policy(P013, "cpu")[0]
+    model = _release_policies.load_policy(name, "cpu")[0]
     displayed = {seed: trajectories(play.new_games(config, seed, 1), [model], config.max_pieces)[0]
                  for seed in seeds}
     evaluated = {seed: [] for seed in seeds}
@@ -45,7 +47,7 @@ def test_watch_and_batched_evaluation_agree():
     assert displayed == evaluated
 
 
-@pytest.mark.parametrize("name", [P013, TETRAI])
+@pytest.mark.parametrize("name", [P013, P020, TETRAI])
 def test_policies_ignore_game_preview_and_rng(name):
     config = _release_policies.release_config(10, 3)
     game = play.new_games(config, 900100, 1)[0]

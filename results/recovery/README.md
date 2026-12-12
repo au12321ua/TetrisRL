@@ -19,8 +19,9 @@
 
 [险局训练](../../docs/recovery-training.md)的开篇配图取自 `p013-entries12.npz` 的 `rows[4]`，用该棋盘第 10 条发块序列，尝试编号为 `4 × 10 + 9 = 49`。这是按数组顺序找到的第一条 `p013` 恶化而 `mixed1500` 脱险的记录。前 17 块依次为 `S S I S Z J T O L Z I O Z Z I L I`。
 
-在 `outcomes.npz` 中查看 `[4, 9]` 即可核对结局。`p013` 用了 65 块达到均高 18，`mixed1500` 用了 17 块回落到均高 8 以下。两边都没有出局。第 1500 轮的记录可从存档读取，直接重放还需该轮权重。仓内第 1200 轮权重可在 CUDA 环境下重放这条记录和它之前的 49 条。
+在 `outcomes.npz` 中查看 `[4, 9]` 即可核对结局。`p013` 用了 65 块达到均高 18，`mixed1500` 用了 17 块回落到均高 8 以下。两边都没有出局。要在 CUDA 环境里核对这条记录和它之前的 49 条，可在仓库根目录运行下列命令。
 
 ```bash
 uv run --locked scripts/verify_recovery.py --arm p013 --entries 5
+uv run --locked scripts/verify_recovery.py --arm mixed1500 --entries 5
 ```

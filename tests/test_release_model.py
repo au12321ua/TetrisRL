@@ -1,7 +1,9 @@
 import hashlib
 import json
 from pathlib import Path
+import tomllib
 
+import pytest
 import torch
 
 
@@ -17,15 +19,56 @@ def test_model_index_identifies_published_files():
         assert hashlib.sha256(weights.read_bytes()).hexdigest() == entry["sha256"]
         assert (ROOT / entry["report"]).is_file()
         assert (ROOT / entry["config"]).is_file()
+        assert (ROOT / entry["lifetime_evaluation"]).is_file()
+        assert (ROOT / entry["h10_protocol"]).is_file()
+        assert (ROOT / entry["h20_protocol"]).is_file()
+        assert (ROOT / entry["recovery_protocol"]).is_file()
 
 
-def test_p013_snapshot_matches_the_documented_network():
+@pytest.mark.parametrize("name", ["p013-s101-r1200-avg", "p020-s101-r1500-avg"])
+def test_snapshot_matches_the_documented_network(name):
     index = json.loads((ROOT / "models/index.json").read_text())
-    entry = index["models"]["p013-s101-r1200-avg"]
+    entry = index["models"][name]
     snapshot = torch.load(ROOT / "models" / entry["file"], map_location="cpu", weights_only=True)
+    assert set(snapshot) == {"spec", "state_dict"}
     spec = snapshot["spec"]
     assert spec["arch"] == entry["architecture"]
     assert spec["parameters"] == entry["parameters"]
     assert spec["rules"] == entry["rules"]
     assert spec["width"] == entry["board_width"]
     assert spec["encoding_version"] == entry["encoding_version"]
+    assert spec["gamma"] == 0.99
+    assert entry["weights"] == "parameter_average"
+    assert entry["training_seed"] == 101
+    assert json.loads((ROOT / entry["h10_protocol"]).read_bytes())["snapshots"][str(entry["round"])] == entry["sha256"]
+    assert json.loads((ROOT / entry["h20_protocol"]).read_bytes())["policy"]["sha256"] == entry["sha256"]
+
+
+def test_round_1500_is_the_averaged_recovery_model():
+    index = json.loads((ROOT / "models/index.json").read_bytes())
+    assert index["recommended"] == "p020-s101-r1500-avg"
+    entry = index["models"][index["recommended"]]
+    parent = index["models"][entry["parent_model"]]
+    assert entry["parent_model"] == "p013-s101-r1200-avg"
+    assert entry["bytes"] == (ROOT / "models" / entry["file"]).stat().st_size == 331511
+    assert entry["sha256"] == "5f09ca4b79f27fa89b1bc3addc82889f20234d748f2964286d9efd80d63d9340"
+    run = json.loads((ROOT / entry["training_record"]).read_bytes())
+    settings = json.loads((ROOT / entry["config"]).read_bytes())
+    trials = json.loads((ROOT / entry["recovery_protocol"]).read_bytes())["snapshots"]
+    assert run["parent_snapshot_sha256"] == parent["sha256"] == trials["p013"]
+    assert settings["parent_config"] == parent["config"]
+    assert settings["parent_round"] == parent["round"] == 1200
+    assert settings["rounds"] == entry["round"] == 1500
+    assert settings["gate_slots"] == 4
+    assert run["average_snapshots"]["1500"] == trials["mixed1500"] == entry["sha256"]
+    assert entry["sha256"] != trials["baseline1500"]
+
+
+def test_package_lock_and_citations_agree():
+    version = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["version"]
+    packages = tomllib.loads((ROOT / "uv.lock").read_text())["package"]
+    assert [p["version"] for p in packages if p["name"] == "tetrisrl"] == [version]
+    assert f"version: {version}" in (ROOT / "CITATION.cff").read_text()
+    for name in ("README.md", "README.zh-CN.md"):
+        text = (ROOT / name).read_text(encoding="utf-8")
+        assert f"version = {{{version}}}" in text
