@@ -1,0 +1,40 @@
+{
+  "device": "cpu",
+  "game": {
+    "randomizer": "iid",
+    "rules": "project_rules_v2",
+    "width": 10,
+    "height": 10,
+    "max_pieces": 24
+  },
+  "training": {
+    "arch": "spatial_geom10",
+    "plane_set": "e3",
+    "train_heights": "10,20",
+    "rollout_slots": 12,
+    "slot_steps": 5,
+    "rounds": 1,
+    "buffer_capacity": 180,
+    "batch_size": 12,
+    "updates_per_round": 2,
+    "learning_rate": 0.0003,
+    "gamma": 0.99,
+    "epsilon_points": "0:0.10,300:0.001",
+    "target_ema": 0.2,
+    "average_tau": 0.02,
+    "target_mode": "sampled",
+    "piece_target": "iid_tetrai8",
+    "n_step": 1,
+    "target_forward": "readout_fp32",
+    "compile": false,
+    "seed": 47000,
+    "rollout_seed": 220320000,
+    "rollout_seed_span": 500,
+    "validate_every": 1,
+    "validation": "external",
+    "validation_seed": 220321000,
+    "validation_games": 2,
+    "validation_cap": 24,
+    "lr_batch_stages": "2:1.5e-5:24"
+  }
+}

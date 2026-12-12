@@ -1,0 +1,20 @@
+{
+  "arch": "spatial_geom10",
+  "parameters": 79345,
+  "parent_round": 1200,
+  "parent_checkpoint_sha256": "eb7299d57fd2f981bdc83561e691811780102febb601e4cdda1114715a84e417",
+  "parent_snapshot_sha256": "c7baaf8d5aec8137415c6aec7edfc60d55ab1406fd44ccf2db1c69ecf8595677",
+  "average_snapshots": {
+    "1200": "c7baaf8d5aec8137415c6aec7edfc60d55ab1406fd44ccf2db1c69ecf8595677",
+    "1300": "1b9b09ff337e032638a24329d300d44f6ecf3a0bf968d34c32eb67afc599f490",
+    "1400": "96c5d1e9cc6acce87c5bafe7a3e7ccd444746d2826caa3b60450809d47d02809",
+    "1500": "5f09ca4b79f27fa89b1bc3addc82889f20234d748f2964286d9efd80d63d9340"
+  },
+  "updates_per_round": 500,
+  "training_seed": 101,
+  "transitions": 9676800,
+  "updates": 150000,
+  "training_seconds": 10605.963236201002,
+  "torch": "2.11.0+cu128",
+  "gpu": "NVIDIA GeForce RTX 4090"
+}

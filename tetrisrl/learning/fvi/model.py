@@ -85,7 +85,8 @@ def encode_planes(planes, width, plane_set="e3"):
     """(N,3,H) 整数位行 → (N,len(plane_set),H,W) float32 的 0/1 图像。"""
     if planes.ndim != 3 or planes.shape[1] != 3 or planes.dtype not in (torch.int16, torch.int32, torch.int64):
         raise ValueError("planes must be an integer (N,3,H) tensor")
-    index = list(PLANE_SETS[plane_set])
+    # A slice avoids a host index upload during CUDA graph capture.
+    index = slice(None) if plane_set == "e3" else list(PLANE_SETS[plane_set])
     columns = torch.arange(width, device=planes.device, dtype=torch.int32)
     return ((planes[:, index, :, None].to(torch.int32) >> columns) & 1).to(torch.float32)
 
@@ -204,18 +205,22 @@ INFERENCE_BLOCK = 1024
 
 
 @torch.inference_mode()
-def predict_values(network, planes, block=INFERENCE_BLOCK):
-    """按固定大小的块推理，不足一块时补零再截取。
+def predict_values(network, planes, block=INFERENCE_BLOCK, *, pad_multiple=None):
+    """按固定大小的块推理；快速评估可选更小的补齐粒度。
 
     GPU 上不同批大小会选不同的计算顺序，输出在末位不同，并列附近的 argmax 会因此翻转。
     固定块使每个棋盘的输出与批内组成、位置无关，评估与搜索可逐局复现。
     """
+    multiple = block if pad_multiple is None else pad_multiple
+    if multiple <= 0 or block <= 0 or block % multiple:
+        raise ValueError("pad_multiple must be a positive divisor of block")
     out = []
     for start in range(0, len(planes), block):
         chunk = planes[start:start + block]
         count = len(chunk)
-        if count < block:
-            chunk = torch.cat([chunk, chunk.new_zeros((block - count,) + tuple(chunk.shape[1:]))])
+        extra = -count % multiple
+        if extra:
+            chunk = torch.cat([chunk, chunk.new_zeros((extra,) + tuple(chunk.shape[1:]))])
         out.append(network(chunk)[:count])
     return torch.cat(out) if out else torch.zeros(0, device=planes.device)
 

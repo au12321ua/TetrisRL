@@ -11,6 +11,7 @@ import numpy as np
 import torch
 from tetrisrl.learning.fvi.model import predict_values
 from tetrisrl.learning.fvi.danger import DangerStarts, REWIND_STEPS, START_SOURCES
+from tetrisrl.learning.fvi.gate_starts import GateStarts, gate_end_reason
 from tetrisrl.native.candidates import generate_candidates, native_available
 from tetrisrl.game.engine import Tetris
 from tetrisrl.game.rules import LEGACY_RULES
@@ -21,8 +22,10 @@ from tetrisrl.experiments.config import EpisodeResult, GameConfig
 class Predictor:
     """把多局的候选平面合并成一次 GPU 推理；记录次数与耗时。"""
 
-    def __init__(self, network, device, chunk=65536):
+    def __init__(self, network, device, chunk=65536, *, forward=None, pad_multiple=None):
         self.network, self.device, self.chunk = network, torch.device(device), chunk
+        self.forward = network if forward is None else forward
+        self.pad_multiple = pad_multiple
         self.calls = self.boards = 0
         self.seconds = 0.0
 
@@ -30,7 +33,7 @@ class Predictor:
     def values(self, planes):
         start = perf_counter()
         tensor = torch.as_tensor(planes.astype(np.int16), device=self.device)
-        result = predict_values(self.network, tensor).float().cpu().numpy()
+        result = predict_values(self.forward, tensor, pad_multiple=self.pad_multiple).float().cpu().numpy()
         self.calls += 1
         self.boards += len(planes)
         self.seconds += perf_counter() - start
@@ -241,7 +244,7 @@ class ResidentRollout:
     """
 
     def __init__(self, config: GameConfig, slots, seeds, policy_seed, backend=None, *,
-                 danger_slots=0, danger_settings=None):
+                 danger_slots=0, danger_settings=None, gate_slots=0, gate_starts=None, gate_cap=256):
         self.config, self.policy_seed = config, policy_seed
         self.backend = backend or default_backend()
         self.seeds = iter(seeds)
@@ -250,19 +253,36 @@ class ResidentRollout:
         self.danger_slots = danger_slots
         self.danger = DangerStarts(config, policy_seed, danger_settings) if danger_slots else None
         self.danger_pending = self.danger is not None
+        self.gate = self._gate_starts(slots, gate_slots, gate_starts, gate_cap)
         self.slots = [self._spawn(i) for i in range(slots)]
 
+    def _gate_starts(self, slots, gate_slots, path, cap, state=None):
+        if not gate_slots:
+            if state is not None:
+                raise ValueError("gate starts must stay enabled when resuming a gate checkpoint")
+            return None
+        if self.danger_slots or not 0 < gate_slots < slots or path is None:
+            raise ValueError("gate starts require a library and both ordinary and gate slots, without danger slots")
+        return GateStarts(self.config, path, gate_slots, cap, state)
+
     def _spawn(self, slot):
-        seed = next(self.seeds, None)
-        if seed is None:
-            raise RuntimeError("rollout seeds exhausted; enlarge rollout_seed_span")
-        if seed in self.reserved:
-            raise ValueError("reserved evaluation seeds cannot be used for learning")
-        self.started += 1
-        source, rows = self.danger.draw() if slot < self.danger_slots and not self.danger_pending else ("empty", None)
+        source, origin = "empty", {}
+        if self.gate is not None and slot < self.gate.slots:
+            seed, rows, origin = self.gate.spawn()
+        else:
+            seed = next(self.seeds, None)
+            if seed is None:
+                raise RuntimeError("rollout seeds exhausted; enlarge rollout_seed_span")
+            if seed in self.reserved:
+                raise ValueError("reserved evaluation seeds cannot be used for learning")
+            self.started += 1
+            rows = None
+            if slot < self.danger_slots and not self.danger_pending:
+                source, rows = self.danger.draw()
         game = Tetris(self.config.height, self.config.width, seed=seed, randomizer=self.config.randomizer,
                       rules=self.config.rules, rows=rows)
-        actor = {"game": game, "seed": seed, "rng": policy_rng(seed, self.policy_seed), "sets": [], "chosen": []}
+        actor = {"game": game, "seed": seed, "rng": policy_rng(seed, self.policy_seed),
+                 "sets": [], "chosen": [], **origin}
         if self.danger is not None:
             actor.update(source=source, history=deque(maxlen=max(REWIND_STEPS)))
         return actor
@@ -281,13 +301,19 @@ class ResidentRollout:
                           "policy_rng": copy.deepcopy(actor["rng"].bit_generator.state)})
             if self.danger is not None:
                 slots[-1].update(source=actor["source"], history=list(actor["history"]))
+            if "gate_source" in actor:
+                slots[-1].update(gate_source=actor["gate_source"], gate_index=actor["gate_index"],
+                                 gate_root=actor["gate_root"])
         state = {"started": self.started, "backend": self.backend, "slots": slots, "rules": self.config.rules}
         if self.danger is not None:
             state.update(danger=self.danger.state_dict(), danger_pending=self.danger_pending)
+        if self.gate is not None:
+            state["gate"] = self.gate.state_dict()
         return state
 
     @classmethod
-    def from_state_dict(cls, config, seeds, policy_seed, state, *, danger_slots=0, danger_settings=None):
+    def from_state_dict(cls, config, seeds, policy_seed, state, *, danger_slots=0, danger_settings=None,
+                        gate_slots=0, gate_starts=None, gate_cap=256):
         if state.get("rules", LEGACY_RULES) != config.rules:
             raise ValueError("resident rules differ from checkpoint")
         resident = cls.__new__(cls)
@@ -303,8 +329,16 @@ class ResidentRollout:
         resident.danger = (DangerStarts(config, policy_seed, danger_settings, state.get("danger"))
                            if danger_slots else None)
         resident.danger_pending = bool(danger_slots) and state.get("danger_pending", True)
+        if gate_slots and "danger" in state:
+            raise ValueError("cannot fork gate starts from a danger checkpoint")
+        gate_state = state.get("gate")
+        resident.gate = resident._gate_starts(len(state["slots"]), gate_slots, gate_starts, gate_cap, gate_state)
         resident.slots = []
-        for saved in state["slots"]:
+        for i, saved in enumerate(state["slots"]):
+            if i < gate_slots and gate_state is None:
+                # 父轮已保存原槽位的 bootstrap；分叉直接用专项种子替换，不占普通种子游标。
+                resident.slots.append(resident._spawn(i))
+                continue
             game = Tetris(config.height, config.width, seed=saved["seed"], randomizer=config.randomizer,
                           rules=config.rules)
             for key, value in saved["game"].items():
@@ -317,13 +351,30 @@ class ResidentRollout:
             if resident.danger is not None:
                 actor.update(source=saved.get("source", "empty"),
                              history=deque(saved.get("history", ()), maxlen=max(REWIND_STEPS)))
+            if i < gate_slots:
+                actor.update(resident.gate.restore_source(saved))
             resident.slots.append(actor)
         return resident
 
     @staticmethod
     def _segment(actor, terminal):
         return {"seed": actor["seed"], "sets": actor["sets"], "chosen": actor["chosen"], "terminal": terminal,
-                "source": actor.get("source", "empty")}
+                "source": actor.get("source", "empty"), "gate_source": actor.get("gate_source", 0)}
+
+    def _append_bootstrap(self, actors):
+        if not actors:
+            return 0.
+        t0 = perf_counter()
+        planes, _, lines, counts, terminal = generate_candidates(
+            [a["game"] for a in actors], self.backend, with_terminal=True)
+        generation = perf_counter() - t0
+        offset = 0
+        for actor, n in zip(actors, counts.tolist()):
+            if actor["chosen"]:
+                group = slice(offset, offset + n)
+                actor["sets"].append((planes[group], lines[group].astype(np.float32), terminal[group]))
+            offset += n
+        return generation
 
     def collect(self, predictor, steps, epsilon=0.0):
         """返回 (本轮结束的局, 扁平化转移数据, 计时)。"""
@@ -333,6 +384,7 @@ class ResidentRollout:
         segments, finished = [], []
         start, generation, placements = perf_counter(), 0.0, 0
 
+        gate_ends = dict.fromkeys(("terminated", "recovered", "capped"), 0)
         prefix_seconds = probe_seconds = 0.0
         if self.danger is not None:
             self.danger.replenish([actor["game"].rows for actor in self.slots[self.danger_slots:]
@@ -366,6 +418,7 @@ class ResidentRollout:
             self.slots[i] = self._spawn(i)
 
         for _ in range(steps):
+            ending_gates = []
             t0 = perf_counter()
             planes, actions, lines, counts, terminal = generate_candidates(
                 [a["game"] for a in self.slots], self.backend, with_terminal=True)
@@ -381,7 +434,8 @@ class ResidentRollout:
                     raise ValueError("live game requires finite legal action scores")
                 actor["sets"].append((planes[offset:offset + n], rewards, terminal[offset:offset + n]))
                 game = actor["game"]
-                if cap is not None and game.pieces >= cap:
+                gate = "gate_source" in actor
+                if not gate and cap is not None and game.pieces >= cap:
                     end(i, terminal=False)  # 候选集合已记录，供截断 bootstrap；不再落子
                 else:
                     rng = actor["rng"]
@@ -390,24 +444,28 @@ class ResidentRollout:
                     rot, x = actions[offset + index]
                     game.place(int(rot), int(x))
                     placements += 1
-                    if game.game_over:
+                    if gate:
+                        reason = gate_end_reason(game, self.gate.cap)
+                        if reason is not None:
+                            ending_gates.append((i, reason))
+                    elif game.game_over:
                         end(i, terminal=True)
                     elif self.danger is not None and actor["source"] == "empty":
                         actor["history"].append(tuple(game.rows))
                 offset += n
+            if ending_gates:
+                # 仅对本步截断的专项盘生成候选，不做预测，也不占下一轮落子名额。
+                generation += self._append_bootstrap([self.slots[i] for i, reason in ending_gates
+                                                      if reason != "terminated"])
+                for i, reason in ending_gates:
+                    gate_ends[reason] += 1
+                    end(i, terminal=reason == "terminated")
         # 轮末：仍在进行的局记下当前候选集合作为 bootstrap，下一轮接着走
-        t0 = perf_counter()
-        planes, _, lines, counts, terminal = generate_candidates(
-            [a["game"] for a in self.slots], self.backend, with_terminal=True)
-        generation += perf_counter() - t0
-        offset = 0
-        for actor, n in zip(self.slots, counts.tolist()):
+        generation += self._append_bootstrap(self.slots)
+        for actor in self.slots:
             if actor["chosen"]:
-                actor["sets"].append((planes[offset:offset + n], lines[offset:offset + n].astype(np.float32),
-                                      terminal[offset:offset + n]))
                 segments.append(self._segment(actor, False))
             actor["sets"], actor["chosen"] = [], []
-            offset += n
         data = flatten_segments(segments, self.config.height)
         data["segments"] = [(seg["seed"], len(seg["chosen"]), seg["terminal"]) for seg in segments if seg["chosen"]]
         timing = {"elapsed_seconds": perf_counter() - start, "steps": placements,
@@ -418,4 +476,10 @@ class ResidentRollout:
                 np.asarray([len(seg["chosen"]) for seg in segments], dtype=np.intp))
             timing["danger_starts"] = self.danger.metrics() | {
                 "generation_seconds": prefix_seconds, "probe_seconds": probe_seconds}
+        if self.gate is not None:
+            sources = np.repeat(np.asarray([seg["gate_source"] for seg in segments], dtype=np.uint8),
+                                np.asarray([len(seg["chosen"]) for seg in segments], dtype=np.intp))
+            data["x_start_source"] = sources
+            timing["gate_starts"] = {"starts": self.gate.take_start_counts(), "ends": gate_ends,
+                                     "steps": int(np.count_nonzero(sources))}
         return finished, data, timing

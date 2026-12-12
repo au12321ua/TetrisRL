@@ -85,7 +85,7 @@ def evaluate_policy(name, seeds, config, *, device, batch_games, workers, checkp
 def main(argv=None):
     parser = argparse.ArgumentParser(
         description=__doc__,
-        epilog="With --policy both, the h10/h20 presets use the checkpoint behind the published results.",
+        epilog="With --policy both, h10, h20 and h20-long use round 1200. The quick preset uses the recommended model.",
     )
     add_policy_argument(parser, default="both")
     parser.add_argument("--preset", choices=PRESETS, default="quick",

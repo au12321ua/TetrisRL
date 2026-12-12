@@ -1,118 +1,78 @@
 # TetrisRL
 
-**English** | [简体中文](README.zh-CN.md)
+[简体中文](README.zh-CN.md)
 
-[![tests](https://github.com/au12321ua/TetrisRL/actions/workflows/test.yml/badge.svg)](https://github.com/au12321ua/TetrisRL/actions/workflows/test.yml)
+We built a Tetris engine and trained a neural network through self-play to clear as many lines as possible. One set of weights works across board heights. We also built tools to estimate how many pieces it can play before losing a very long game and to train it to recover when the stack gets high.
 
-A Tetris value network trained by self-play, evaluated head-to-head against the hand-tuned tetr-ai V2.0 heuristic on identical piece sequences. This repository ships the game engine, the training and evaluation code, the released weights, and the per-episode results.
+You can watch the network and our port of misakamm’s tetr-ai V2.0 play the same sequence of pieces, train your own model, and check the results against the recorded games and evaluation data.
 
-The setting is narrower than modern Tetris. Both agents see only the board and the current piece: no next-piece preview, no hold. Each piece drops straight down from the top, so there is no sliding or tucking. The seven pieces are drawn independently and uniformly at random.
+## Game rules
 
-![The value network (left) and tetr-ai V2.0 (right) playing the same piece sequence](docs/media/head-to-head.gif)
+- The board is 10 columns wide. We report results for 10 and 20 visible rows. Four hidden rows above the board give new pieces room to spawn.
+- Pieces are drawn independently. All seven shapes are equally likely. Players see only their own visible board and the current piece. There is no preview or hold.
+- The player picks an orientation and a column. The piece drops straight down from above the board and locks at first contact. It cannot slide under an overhang or rotate on the way down.
+- **Full rows clear before the game checks for a top-out.** All full rows clear together. Cells above them shift down, including cells above the visible board. The game ends if any cell still sits above the top edge. Lines cleared on the final move count.
 
-## Results at a glance
+For example, if the highest cell is one row above the board, clearing one line brings it back into play. If it is two rows above, the same clear earns one line and the game ends.
 
-- **10×10 board:** the network clears **6.4×** as many lines as tetr-ai on average (128 paired games, capped at 300k pieces each).
-- **10×20 board:** long games are expensive to run, so only **10 paired games** were played with a 30M-piece cap. The network survived to the cap in 8 of the 10, tetr-ai in all 10. On this small sample the network is **less consistent than tetr-ai**.
-- **No detailed 10×20 evaluation exists** beyond these 10 long games and a 100-game run with a 100k-piece cap, where both agents survived every game.
+## Models and results
 
-## Quick start
+A small network combines convolutions and a Transformer to estimate the value of the board after each possible straight drop. It scores a move by adding the lines it clears now to the discounted value of future clears. The model picks the highest-scoring move.
 
-Requires Python 3.12 and [uv](https://docs.astral.sh/uv/). The demos run on CPU. Both boards receive the same piece sequence.
+Both models have 79,345 parameters. We trained the first for 1,200 rounds across six board heights. For the next 300 rounds, four of the 42 parallel games on the 10×20 board repeatedly started from difficult positions collected during play. The other 38 continued regular self-play. We call this recovery training.
 
-```bash
-uv sync --locked
-uv run scripts/play.py --policy both --seed 900100     # opens a window
-uv run scripts/play.py --policy both --seed 900100 --max-pieces 56 --gif out/demo.gif   # no display needed
-```
+| Player | 10×10 mean lines ± SE | Median lines | 10×20 mean lifetime in pieces (95% CI) |
+|---|---:|---:|---:|
+| Round 1,500 · recovery training | 76,951 ± 5,295 | 60,495.5 | **4.544 billion** (3.465–5.958 billion) |
+| Round 1,200 · original model | 78,546 ± 7,301 | 52,308 | 236.4 million (219.6–254.4 million) |
+| tetr-ai V2.0 · heuristic | 8,450 ± 270 | 5,956.5 | 696.1 million (614.5–777.6 million) |
 
-> [!NOTE]
-> On Linux and Windows the lockfile installs the CUDA 12.8 build of PyTorch, which is several GB, even for the CPU demos. For a CPU-only setup, skip the lockfile:
-> `uv venv && uv pip install --torch-backend cpu -e .`
+**On 10×10 boards**, the two models played the same 128 piece sequences. SE denotes the standard error of the mean. The heuristic played 1,000 independent games. All games ended naturally. The ratio of mean lines for round 1,500 to round 1,200 was 0.980 (95% CI 0.784–1.234). The interval is wide enough to include a decline.
 
-## Evaluation
+**On 10×20 boards**, we estimated how many pieces each model can play from an empty board before topping out. We measured how often the stack grew high, then replayed those positions with different piece sequences to estimate how often the player failed to recover. The estimates use 32 independent groups for round 1,500 and 224 for round 1,200. The heuristic’s mean comes from 250 complete games.
 
-Each table group uses the same piece seeds for both agents, and every game starts from an empty board. A game that is still alive at the piece cap is counted with its score at that point, so its full length is unknown and the mean is a lower bound. A line clear that brings blocks back below the top edge saves the game: lines are cleared before checking for top-out.
+The newer model’s estimated mean lifetime was **19.22 times** the original model’s (95% CI 14.53–25.43) and **6.53 times** the heuristic’s direct mean (4.87–8.75). It recovered more often once the stack was high. These intervals describe evaluation uncertainty for the models we tested. We used one training seed.
 
-| Board, piece cap per game | Agent | Games | Mean lines ± SE | Median lines | Reached cap |
-|---|---|---:|---:|---:|---:|
-| 10×10, 300k | Value network | 128 | 61,927 ± 3,797 | 51,404 | 32/128 |
-| 10×10, 300k | tetr-ai V2.0 | 128 | 9,650 ± 828 | 7,007 | 0/128 |
-| 10×20, 100k | Value network | 100 | 39,998 ± 0.1 | 39,998 | 100/100 |
-| 10×20, 100k | tetr-ai V2.0 | 100 | 39,998 ± 0.1 | 39,998 | 100/100 |
-| 10×20, 30M | Value network | 10 | 9,861,737 ± 1,427,660 | 11,999,998 | 8/10 |
-| 10×20, 30M | tetr-ai V2.0 | 10 | 11,999,997 ± 0.6 | 11,999,998 | 10/10 |
+**Weights.** The [round 1,200 model](models/p013-s101-r1200-avg.pt) is bundled and runs by default. The round 1,500 weights will follow separately. You can already [recompute both models’ results](results/README.md) without either file.
 
-**Why 10×10 is the main benchmark.** On the standard 10×20 board both agents almost always reach any affordable cap, so a short run cannot tell them apart. The shorter board makes games end within 300k pieces and separates the agents. On 10×10 the paired difference is +52,277 lines (bootstrap 95% CI +44,754 to +59,765).
+Three articles in Chinese tell the story behind these results.
 
-**What the 10×20 data can and cannot say.** The network topped out in 2 of the 10 long games, at 1.96M and 4.59M pieces. tetr-ai survived both of those sequences to the cap. Ten games are too few to estimate failure rates, and there is no further 10×20 evaluation.
+[Installation and reproduction (Chinese)](docs/reproduction.md) · [Model registry](models/index.json)
+- [Can the model recover when the board fills up?](docs/recovery-training.md) starts with two ways to place a J and follows the experiments that led us to change four of the parallel games.
+- [How long does a game last?](docs/h20-lifetime.md) works through an example using the recorded counts to estimate mean lifetime.
 
-**Other limits.** All results come from one training run with a single seed. The tetr-ai numbers come from our port running under this engine's rules (see [Acknowledgements](#acknowledgements)), not from the upstream implementation.
+## Watch a game
 
-```bash
-# Short CPU check
-uv run scripts/evaluate.py --policy both --preset quick --output out/quick.json
+![Round 1,200 on the left and tetr-ai V2.0 on the right, playing the same 56 pieces on 10×10 boards](docs/media/head-to-head.gif)
 
-# Full 10×10 protocol (long; NVIDIA GPU)
-uv run scripts/evaluate.py --policy both --preset h10 --device cuda --output out/h10.json
+Round 1,200 plays on the left and tetr-ai V2.0 on the right. Both get the same first 56 pieces on a 10×10 board (seed 900100). The clip shows how they play. The table above uses separate evaluation runs.
 
-# Recompute every number above from the archived episodes (NumPy only)
-uv run scripts/recompute_results.py
-```
-
-Details: [technical report](docs/technical-report.md) (Chinese) · [per-episode data](results/README.md)
-
-## Method
-
-The network scores the board left after each candidate placement by estimating the discounted lines to be cleared from then on. At play time it evaluates every legal straight-drop placement of the current piece and picks the best. Training uses one-step fitted value iteration on self-play data. The target for each board averages over the seven possible next pieces. The input is the board plus ten hand-crafted geometric features, seven of which come from tetr-ai's scoring terms. The model is a small CNN followed by self-attention, with 79,345 parameters (about 324 KiB).
-
-The released weights are a weight-averaged snapshot after 1,200 training rounds. Training used six board heights (7–20) and took 7 h 42 min on one RTX 4090.
+From a clone of this repository with Python 3.12 and [uv](https://docs.astral.sh/uv/), open a CPU demo with the following command. Press **Space** to pause or **R** to restart.
 
 ```bash
-# Tiny CPU run: exercises sampling, updates and checkpointing
-uv run scripts/train.py --smoke --output-dir out/smoke
-
-# Full training with the released configuration (Linux, CUDA, g++ with C++17)
-uv run scripts/train.py --output-dir out/train
+uv run --locked scripts/play.py --policy both --device cpu --seed 900100
 ```
 
-Run the test suite with `uv run pytest -q`.
+The lockfile installs the CUDA build of PyTorch on Linux and Windows. For a smaller CPU install, use `uv venv`, then `uv pip install --torch-backend cpu --no-sources -e .` and replace `uv run --locked` with `uv run --no-sync`. For a headless demo, append `--max-pieces 56 --gif out/demo.gif`.
 
-## Repository layout
+## Check the results and train a model
 
-```text
-tetrisrl/          Python package
-  game/            engine, rules, Gymnasium environment
-  learning/        value network, training loop, rollouts
-  baselines/       tetr-ai V2.0 port (Python reference)
-  native/          C++ candidate generator and tetr-ai port, compiled with g++ on first use
-  release.py       loading released models for play and evaluation
-scripts/           play, evaluate, train, recompute_results
-configs/           training configurations
-models/            released weights and index.json (SHA-256, config, report)
-results/           archived per-episode results and evaluation protocol
-docs/              technical report, credits, media
-tests/             pytest suite
+With just Python and NumPy installed, run `python scripts/recompute.py` from the repository root. Add `--json` for the individual comparisons. The [archived data](results/README.md) include complete games, long-game counts, fixed-position replays and training records.
+
+```bash
+uv run --locked scripts/train.py --smoke --output-dir out/smoke
+uv run --locked scripts/train.py --config configs/p013.json --output-dir out/base
+uv run --locked scripts/train.py --fork-from out/base/run.checkpoints --output-dir out/recovery
 ```
 
-## Acknowledgements
+The first command runs two tiny CPU rounds. The next two run full training on Linux with CUDA and a C++17 compiler. The recovery run continues from your own full training checkpoint. The bundled inference weights lack the optimizer and replay buffer.
 
-Thanks to misakamm (御坂美琴) for publishing [tetr-ai](https://github.com/misakamm/tetr-ai). TetrisRL includes a port of its V2.0 current-piece heuristic, in Python and C++, which serves as the baseline above. It also borrows several of its board features and uses it to shortlist candidates when computing training targets. See [credits](docs/credits.md) for the porting scope and research background.
+[Technical report (Chinese)](docs/technical-report.md) · [Lifetime estimation (Chinese)](docs/h20-lifetime.md) · [Installation and reproduction (Chinese)](docs/reproduction.md) · [Model registry](models/index.json)
 
-## Citation
+## Credits, citation and license
 
-If you use this work, please cite:
+Thanks to misakamm for [tetr-ai V2.0](https://github.com/misakamm/tetr-ai). Our port plays by the rules above. We also use its scoring to shortlist placements for training targets and borrow several board features. See [credits and porting details (Chinese)](docs/credits.md).
 
-```bibtex
-@software{tetrisrl2026,
-  author = {au12321ua},
-  title  = {TetrisRL: a self-play value network for straight-drop Tetris},
-  year   = {2026},
-  url    = {https://github.com/au12321ua/TetrisRL},
-  version = {0.1.0}
-}
-```
+Please cite the version you use. [CITATION.cff](CITATION.cff) describes the [original v0.1.0 release](https://github.com/au12321ua/TetrisRL/releases/tag/v0.1.0). For this update, include the Git commit as well.
 
-## License
-
-The original code and the released weights are MIT-licensed ([LICENSE](LICENSE)). The tetr-ai port keeps the upstream author's copyright and MIT notice ([THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)).
+The original code and released weights use the [MIT license](LICENSE). The port retains [tetr-ai’s copyright and MIT notice](THIRD_PARTY_NOTICES.md).

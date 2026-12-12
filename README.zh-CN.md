@@ -1,118 +1,78 @@
 # TetrisRL
 
-[English](README.md) | **简体中文**
+[English](README.md)
 
-[![tests](https://github.com/au12321ua/TetrisRL/actions/workflows/test.yml/badge.svg)](https://github.com/au12321ua/TetrisRL/actions/workflows/test.yml)
+我们实现了一个俄罗斯方块引擎，用自我对局训练神经网络，让它在一局中尽可能多地消行。同一份权重可以在不同高度的棋盘上玩。我们还开发了评估和训练工具，用来估计模型在超长对局中平均能放多少块，并让它专门练习棋盘堆高后如何脱险。
 
-用自玩训练的俄罗斯方块价值网络，在相同的发块序列上与手工调参的 tetr-ai V2.0 启发式策略对比。仓库包含游戏引擎、训练与评估代码、发布的模型权重和逐局评估数据。
+我们移植了 misakamm 开源的 tetr-ai V2.0 作为对照。你可以观看它和神经网络在相同发块顺序下对局，也可以自己训练模型，用仓库里的逐局记录和评估数据复算成绩。
 
-这里的设定比现代俄罗斯方块更窄。两种策略都只能看到棋盘和当前块，没有下一块预览，也没有暂存（hold）。方块从顶部直接落下，不能侧滑或塞缝。七种方块独立、均匀地随机发放。
+## 游戏规则
 
-![价值网络（左）与 tetr-ai V2.0（右）在同一发块序列上对局](docs/media/head-to-head.gif)
+- 棋盘宽 10 列。这里展示可见高度为 10 行和 20 行的成绩。顶线上方另有 4 行隐藏空间，供新方块出生。
+- 每次独立随机发块，七种形状出现的概率各为 1/7。双方只能看到可见棋盘和当前块，不能预览下一块，也不能暂存。
+- 每步先选定朝向和列，再从棋盘上方垂直落下，第一次碰到底部或已有积木就锁定。下落途中不能转向或横移塞缝。
+- **先消行，再判负。** 方块锁定后，所有满行同时消除，上方格子随整行下移，顶线外的格子也一起下移。此时只要还有一格在顶线外，对局就结束。最后一步消掉的行照常计入成绩。
 
-## 结果速览
+例如，方块锁定时最高一格超出顶线一行，消一行就能把它拉回棋盘，继续游戏。如果超出两行，只消一行仍会出局，这一行也计入成绩。
 
-- **10×10 棋盘：** 网络的平均消行是 tetr-ai 的 **6.4 倍**（128 局配对，每局上限 30 万块）。
-- **10×20 棋盘：** 长局计算开销大，只测了 **10 个种子**，每局上限 3000 万块。网络 10 局中有 8 局活到上限，tetr-ai 10 局全部活到上限。在这个小样本上，**网络不如 tetr-ai 稳定**。
-- **10×20 上没有详细测试数据。** 除这 10 局长局外，只有一组 100 局、每局上限 10 万块的评估，两种策略全部活到上限。
+## 模型与成绩
 
-## 快速开始
+我们用一个结合卷积和 Transformer 的小型价值网络，评估当前块每种落法留下的棋盘。模型把当步消行数和未来消行的折扣估值相加，选择得分最高的落点。
 
-需要 Python 3.12 和 [uv](https://docs.astral.sh/uv/)。演示用 CPU 即可运行，左右两盘接收同一串方块。
+两版模型都有 79,345 个参数。第一版在六种高度上自玩训练了 1200 轮。接下来 300 轮，10×20 棋盘上同时进行的 42 路自玩中，有 4 路专门从实战中收集的险局开始，其余 38 路照常自玩。
 
-```bash
-uv sync --locked
-uv run scripts/play.py --policy both --seed 900100     # 打开窗口观看
-uv run scripts/play.py --policy both --seed 900100 --max-pieces 56 --gif out/demo.gif   # 无桌面环境时导出 GIF
-```
+| 策略 | 10×10 平均消行 ± 标准误 | 消行中位数 | 10×20 平均寿命（亿块，95% 区间） |
+|---|---:|---:|---:|
+| 第 1500 轮 · 加入险局训练 | 76,951 ± 5,295 | 60,495.5 | **45.44**（34.65～59.58） |
+| 第 1200 轮 · 原始模型 | 78,546 ± 7,301 | 52,308 | 2.364（2.196～2.544） |
+| tetr-ai V2.0 · 启发式策略 | 8,450 ± 270 | 5,956.5 | 6.961（6.145～7.776） |
 
-> [!NOTE]
-> 在 Linux 和 Windows 上，锁文件会安装 CUDA 12.8 版 PyTorch，体积有数 GB，CPU 演示也不例外。只用 CPU 的话可以不走锁文件：
-> `uv venv && uv pip install --torch-backend cpu -e .`
+**10×10** 上，两个模型用相同的 128 条发块序列逐局对照，tetr-ai 另用 1,000 局作独立参照。全部自然出局，截断率为 0。第 1500 轮与第 1200 轮的平均消行之比为 0.980（95% 区间 0.784～1.234），现有样本仍不能排除新版退步。
 
-## 评估
+**10×20** 上，寿命指从空盘开始到出局总共落下的方块数。我们先测棋盘平均多久会堆高一次，再从这些局面换不同的后续方块反复续玩，估计有多少次无法脱险。第 1500 轮和第 1200 轮分别用了 32 组和 224 组独立样本。tetr-ai 的均值来自直接打到出局的 250 局。
 
-表中每组的两种策略使用相同的发块种子，每局都从空盘开始。活到上限的局按当时成绩计入，完整寿命未知，因此平均值是下界。消行在越界判定之前结算，所以靠消行把露出顶线的格子救回来，这一局可以继续。
+新模型的估计平均寿命是原模型的 **19.22 倍**（95% 区间 14.53～25.43），是 tetr-ai 直接长测均值的 **6.53 倍**（4.87～8.75）。主要改善在于棋盘堆高后更常脱险。两份模型来自同一个训练种子，区间只反映评估抽样误差。
 
-| 棋盘、每局上限 | 策略 | 局数 | 平均消行 ± 标准误 | 中位消行 | 达到上限 |
-|---|---|---:|---:|---:|---:|
-| 10×10，30 万块 | 价值网络 | 128 | 61,927 ± 3,797 | 51,404 | 32/128 |
-| 10×10，30 万块 | tetr-ai V2.0 | 128 | 9,650 ± 828 | 7,007 | 0/128 |
-| 10×20，10 万块 | 价值网络 | 100 | 39,998 ± 0.1 | 39,998 | 100/100 |
-| 10×20，10 万块 | tetr-ai V2.0 | 100 | 39,998 ± 0.1 | 39,998 | 100/100 |
-| 10×20，3000 万块 | 价值网络 | 10 | 9,861,737 ± 1,427,660 | 11,999,998 | 8/10 |
-| 10×20，3000 万块 | tetr-ai V2.0 | 10 | 11,999,997 ± 0.6 | 11,999,998 | 10/10 |
+**模型下载。** 仓内已附[第 1200 轮权重](models/p013-s101-r1200-avg.pt)，默认使用这一版。第 1500 轮权重随后单独提供。无需下载任何权重，现在就能[复算两版成绩](results/README.md)。
 
-**为什么以 10×10 为主要基准。** 在标准 10×20 棋盘上，两种策略在可承受的上限内几乎都不会死，短评估区分不出强弱。矮棋盘让对局在 30 万块内结束，差距才能体现出来。10×10 上配对消行差为 +52,277 行，bootstrap 95% 区间为 +44,754～+59,765。
+想了解模型是怎么练出来的，可以从这三篇文章读起。
 
-**10×20 数据能说明什么、不能说明什么。** 网络在 10 局长局中有 2 局死亡，分别在第 196 万块和第 459 万块。tetr-ai 在这两条序列上都活到了上限。10 局不足以估计失败率，10×20 上也没有更多评估。
+[安装与复现指南](docs/reproduction.md) · [模型索引](models/index.json)
+- [棋盘快满了，俄罗斯方块 AI 还能救回来吗？](docs/recovery-training.md)从同一块 J 的两种放法说起，讲我们为什么让四路自玩专练险局。
+- [一局俄罗斯方块能玩多久？](docs/h20-lifetime.md)用一组真实计数，演示如何从险局续玩估计平均寿命。
 
-**其他局限。** 所有结果来自同一个训练种子的一次训练。tetr-ai 的成绩来自本项目的移植版在本引擎规则下的实测（见[致谢](#致谢)），不是上游实现的成绩。
+## 观看对局
 
-```bash
-# CPU 短评估
-uv run scripts/evaluate.py --policy both --preset quick --output out/quick.json
+![左侧是第 1200 轮模型，右侧是 tetr-ai V2.0，双方在 10×10 棋盘上使用相同的 56 个方块](docs/media/head-to-head.gif)
 
-# 完整 10×10 评估（耗时较长，需要 NVIDIA GPU）
-uv run scripts/evaluate.py --policy both --preset h10 --device cuda --output out/h10.json
+左侧为第 1200 轮模型，右侧为 tetr-ai V2.0。双方在 10×10 棋盘上使用同一条发块序列的前 56 块（种子 900100）。动图用来观察落子方式，表中成绩来自单独的评估。
 
-# 从存档的逐局数据复算上表全部数字（只需 NumPy）
-uv run scripts/recompute_results.py
-```
-
-详见：[技术报告](docs/technical-report.md) · [逐局数据](results/README.md)
-
-## 方法
-
-网络对每个候选落点落子后的棋盘评分，估计此后的折扣消行数。对局时，它评估当前块所有合法的直落位置，选分数最高的一个。训练在自玩数据上做一步拟合价值迭代（fitted value iteration），每个棋盘的目标对七种可能的下一块取平均。输入是棋盘加上十项手工几何特征，其中七项来自 tetr-ai 的评分项。模型是小型 CNN 加自注意力，共 79,345 个参数，约 324 KiB。
-
-发布的权重是训练 1200 轮后的参数平均快照。训练使用六种棋盘高度（7～20），在单张 RTX 4090 上用时 7 小时 42 分钟。
+克隆仓库并准备好 Python 3.12 和 [uv](https://docs.astral.sh/uv/) 后，在仓库根目录运行下列命令即可用 CPU 观战。按**空格**暂停，按 **R** 重开。
 
 ```bash
-# CPU 小规模训练：验证采样、更新到保存的完整流程
-uv run scripts/train.py --smoke --output-dir out/smoke
-
-# 用发布模型的配置完整训练（Linux、CUDA、支持 C++17 的 g++）
-uv run scripts/train.py --output-dir out/train
+uv run --locked scripts/play.py --policy both --device cpu --seed 900100
 ```
 
-运行测试：`uv run pytest -q`。
+Linux 和 Windows 上的锁文件默认安装 CUDA 版 PyTorch。只需 CPU 时，依次执行 `uv venv` 和 `uv pip install --torch-backend cpu --no-sources -e .`，后续把 `uv run --locked` 换成 `uv run --no-sync`。没有图形界面时，在观战命令末尾加 `--max-pieces 56 --gif out/demo.gif` 即可导出动图。
 
-## 目录结构
+## 复算成绩与训练模型
 
-```text
-tetrisrl/          Python 包
-  game/            引擎、规则、Gymnasium 环境
-  learning/        价值网络、训练循环、自玩
-  baselines/       tetr-ai V2.0 移植（Python 参考实现）
-  native/          C++ 候选生成与 tetr-ai 移植，首次使用时用 g++ 编译
-  release.py       加载发布模型，供对局和评估使用
-scripts/           对局、评估、训练、复算
-configs/           训练配置
-models/            发布权重与 index.json（SHA-256、配置、报告）
-results/           存档的逐局结果与评估协议
-docs/              技术报告、致谢、媒体文件
-tests/             pytest 测试
+只需 Python 和 NumPy，在仓库根目录运行 `python scripts/recompute.py` 即可复算。加 `--json` 可查看各项对照。[评估数据](results/README.md)包含完整对局、长局计数、固定盘面续玩结果和训练记录。
+
+```bash
+uv run --locked scripts/train.py --smoke --output-dir out/smoke
+uv run --locked scripts/train.py --config configs/p013.json --output-dir out/base
+uv run --locked scripts/train.py --fork-from out/base/run.checkpoints --output-dir out/recovery
 ```
 
-## 致谢
+第一条命令只在 CPU 上试跑两小轮。后两条用于正式训练，需要 Linux、CUDA 和支持 C++17 的编译器。险局续训从你自己生成的完整训练断点分叉。随仓的推理权重不含优化器和回放缓冲区。
 
-感谢 misakamm（御坂美琴）公开 [tetr-ai](https://github.com/misakamm/tetr-ai)。TetrisRL 移植了它 V2.0 版只看当前块的启发式评分，有 Python 和 C++ 两个实现，用作上文的对比基线。本项目还借用了它的若干棋盘特征，并在计算训练目标时用它筛选候选落点。移植范围和研究背景见[致谢与来源](docs/credits.md)。
+[技术报告](docs/technical-report.md) · [寿命评估方法](docs/h20-lifetime.md) · [安装与复现指南](docs/reproduction.md) · [模型索引](models/index.json)
 
-## 引用
+## 致谢、引用与许可
 
-如果使用了本项目，请引用：
+感谢 misakamm 开源 [tetr-ai V2.0](https://github.com/misakamm/tetr-ai)。我们把它移植到上面的规则下，也用它的评分为训练目标筛选落点，并沿用了部分棋盘特征。详见[致谢与移植说明](docs/credits.md)。
 
-```bibtex
-@software{tetrisrl2026,
-  author = {au12321ua},
-  title  = {TetrisRL: a self-play value network for straight-drop Tetris},
-  year   = {2026},
-  url    = {https://github.com/au12321ua/TetrisRL},
-  version = {0.1.0}
-}
-```
+引用时请注明使用的版本。[CITATION.cff](CITATION.cff) 对应[首发版 v0.1.0](https://github.com/au12321ua/TetrisRL/releases/tag/v0.1.0)。引用本次更新时请同时注明 Git 提交号。
 
-## 许可
-
-原创代码和发布的权重采用 MIT 许可（[LICENSE](LICENSE)）。tetr-ai 移植部分保留上游作者的版权和 MIT 许可声明（[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)）。
+原创代码和发布的权重采用 [MIT 许可](LICENSE)，移植部分保留 [tetr-ai 的版权和 MIT 声明](THIRD_PARTY_NOTICES.md)。

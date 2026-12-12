@@ -212,6 +212,8 @@ def _train_fvi(settings, config, output, *, device, on_round, resume, fork_from,
                     ResidentRollout.from_state_dict(config, settings.rollout_seeds(), settings.seed, state["resident"])
                     if state is not None else
                     ResidentRollout(config, settings.rollout_slots, settings.rollout_seeds(), settings.seed))
+    if settings.gate_slots:
+        report["gate_starts_sha256"] = resident.groups[20].gate.sha256
     if fork_from is not None:
         for height, boards in initial_starts.items():
             for rows in boards:
@@ -324,6 +326,11 @@ def _train_fvi(settings, config, output, *, device, on_round, resume, fork_from,
             batch_targets, targets = full[batches], full
         target_seconds = perf_counter() - t0
         totals["target_seconds"] += target_seconds
+        if settings.gate_slots:
+            from tetrisrl.learning.fvi.gate_metrics import gate_metrics
+            blocks = [b for b in buffer if b["x"].shape[-1] == 20]
+            height_stats["20"]["gate_metrics"] = gate_metrics(
+                network, blocks, x[20], batches[20], batch_targets[20])
         target_mean = float(targets.mean())
         target_std = float(targets.std()) if len(targets) > 1 else 1.0
         audit = None

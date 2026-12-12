@@ -24,6 +24,20 @@ def model_index():
     return json.loads((MODEL_DIR / "index.json").read_text(encoding="utf-8"))
 
 
+def frozen_checkpoint(expected_sha256, path=None):
+    """Resolve an evaluation by digest, independently of the current recommendation."""
+    if path is None:
+        for entry in model_index()["models"].values():
+            if entry["sha256"] == expected_sha256:
+                path = MODEL_DIR / entry["file"]
+                break
+        else:
+            raise ValueError(f"checkpoint {expected_sha256} is not bundled. Supply its path with --model")
+    if sha256(path.read_bytes()).hexdigest() != expected_sha256:
+        raise ValueError(f"checkpoint SHA-256 mismatch for {path.name}")
+    return path
+
+
 def add_policy_argument(parser, *, default):
     source = parser.add_mutually_exclusive_group()
     source.add_argument(

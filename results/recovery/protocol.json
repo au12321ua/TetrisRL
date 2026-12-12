@@ -1,0 +1,111 @@
+{
+  "rules": "project_rules_v2",
+  "width": 10,
+  "height": 20,
+  "randomizer": "iid",
+  "inference": "graph_fp32",
+  "gamma": 0.99,
+  "height_bonus": 0.0,
+  "entries": 3000,
+  "repeats": 10,
+  "entrance": 12,
+  "return_below": 8,
+  "gates": [
+    14,
+    16,
+    18
+  ],
+  "entry_seed": 220200001,
+  "continuation_seed": 220200002,
+  "bootstrap_seed": 220200003,
+  "bootstrap_draws": 4000,
+  "primary_round": 1500,
+  "entries_files": {
+    "p013": {
+      "file": "p013-entries12.npz",
+      "sha256": "6bd01047edf9c9eafd8bf377546aa7eb260722a1daa2bbb0032a9e2ef38b6463",
+      "families": 942
+    },
+    "tetrai": {
+      "file": "tetrai-entries12.npz",
+      "sha256": "cac7ca3dbbf3957d432d59a503f5308666d271b19bec3120dcbee769d0cdf389",
+      "families": 1137
+    }
+  },
+  "outcomes": {
+    "p013": {
+      "entries": "p013",
+      "policy": "p013"
+    },
+    "p013_to_14": {
+      "entries": "p013",
+      "policy": "p013",
+      "switch_at": 14,
+      "switch_to": "tetrai"
+    },
+    "p013_to_16": {
+      "entries": "p013",
+      "policy": "p013",
+      "switch_at": 16,
+      "switch_to": "tetrai"
+    },
+    "tetrai": {
+      "entries": "p013",
+      "policy": "tetrai"
+    },
+    "tetrai_to_14": {
+      "entries": "p013",
+      "policy": "tetrai",
+      "switch_at": 14,
+      "switch_to": "p013"
+    },
+    "tetrai_to_16": {
+      "entries": "p013",
+      "policy": "tetrai",
+      "switch_at": 16,
+      "switch_to": "p013"
+    },
+    "p013_on_tetrai": {
+      "entries": "tetrai",
+      "policy": "p013"
+    },
+    "tetrai_on_tetrai": {
+      "entries": "tetrai",
+      "policy": "tetrai"
+    },
+    "baseline1300": {
+      "entries": "p013",
+      "policy": "baseline1300"
+    },
+    "mixed1300": {
+      "entries": "p013",
+      "policy": "mixed1300"
+    },
+    "baseline1400": {
+      "entries": "p013",
+      "policy": "baseline1400"
+    },
+    "mixed1400": {
+      "entries": "p013",
+      "policy": "mixed1400"
+    },
+    "baseline1500": {
+      "entries": "p013",
+      "policy": "baseline1500"
+    },
+    "mixed1500": {
+      "entries": "p013",
+      "policy": "mixed1500"
+    }
+  },
+  "snapshots": {
+    "p013": "c7baaf8d5aec8137415c6aec7edfc60d55ab1406fd44ccf2db1c69ecf8595677",
+    "baseline1300": "9208e3926efc586a3bdab085788d5c04b47a43d1c76d2986b42ad0dae3c68ce1",
+    "mixed1300": "1b9b09ff337e032638a24329d300d44f6ecf3a0bf968d34c32eb67afc599f490",
+    "baseline1400": "18312840b9e5182d285aa1594e5253702e40e4fe0b5f4aed4beab922ea2d59b3",
+    "mixed1400": "96c5d1e9cc6acce87c5bafe7a3e7ccd444746d2826caa3b60450809d47d02809",
+    "baseline1500": "f9f18862004646831c0839d672b2a04ef17a9d9a757b65c295d677045b30499b",
+    "mixed1500": "5f09ca4b79f27fa89b1bc3addc82889f20234d748f2964286d9efd80d63d9340"
+  },
+  "outcomes_sha256": "80bb235e0a620d672f37755ca59e4d34b945b3b9d3e62efa0a1f2cdb8aac1591"
+}

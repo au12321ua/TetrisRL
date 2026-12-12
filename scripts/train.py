@@ -1,4 +1,4 @@
-"""Train the P-013 Tetris afterstate model or run a short CPU smoke test."""
+"""Train the value network, fork a recovery run, or resume a full training checkpoint."""
 
 import argparse
 from dataclasses import replace
@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from tetrisrl.experiments.config import GameConfig
-from tetrisrl.learning.fvi.checkpoints import checkpoint_metadata
+from tetrisrl.learning.fvi.checkpoints import checkpoint_metadata, sha256_file
 from tetrisrl.learning.fvi.config import FVIConfig
 from tetrisrl.learning.fvi.trainer import train_fvi
 from tetrisrl.learning.runtime import resolve_device
@@ -24,8 +24,12 @@ def parse_args(argv=None):
     run.add_argument("--config", type=Path, help="JSON training settings (default: configs/p013.json)")
     run.add_argument("--smoke", action="store_true", help="train for two tiny rounds on the CPU using separate seeds")
     run.add_argument("--resume", type=Path, help="resume a full checkpoint, latest.json, or run.checkpoints directory")
+    run.add_argument("--fork-from", type=Path, help="fork an ordinary full checkpoint into a new recovery run")
+    parser.add_argument("--gate-starts", type=Path, help="override the bundled training-only NPZ for a fork")
+    parser.add_argument("--gate-slots", type=int, help="number of recovery slots at height 20 (default: 4)")
+    parser.add_argument("--gate-cap", type=int, help="maximum moves in a recovery segment (default: 256)")
     parser.add_argument("--output-dir", type=Path, help="directory for the report, checkpoints, and model snapshots")
-    parser.add_argument("--rounds", type=int, help="override the cumulative round limit")
+    parser.add_argument("--rounds", type=int, help="cumulative round limit (default for a fork: 300 more rounds)")
     parser.add_argument("--device", help="override the configured device (cpu, cuda, cuda:N, or auto)")
     parser.add_argument("--tensorboard", action="store_true", help="write TensorBoard logs under the output directory")
     parser.add_argument("--checkpoint-seconds", type=float, default=300,
@@ -33,18 +37,41 @@ def parse_args(argv=None):
     args = parser.parse_args(argv)
 
     try:
-        if args.resume:
-            args.resume, saved = checkpoint_metadata(args.resume)
-            output = Path(saved["output"])
-            if args.output_dir is not None and args.output_dir.resolve() != output.parent:
-                raise ValueError("resume must use the original output directory")
-            settings = FVIConfig(**saved["training"])
+        if not args.fork_from and any(x is not None for x in (args.gate_starts, args.gate_slots, args.gate_cap)):
+            raise ValueError("--gate-starts, --gate-slots and --gate-cap require --fork-from")
+        if args.resume or args.fork_from:
+            checkpoint, saved = checkpoint_metadata(args.resume or args.fork_from)
+            training = saved["training"].copy()
+            if args.fork_from:
+                args.fork_from = checkpoint
+                if args.output_dir is None or args.output_dir.resolve() == Path(saved["output"]).parent:
+                    raise ValueError("a fork requires a new --output-dir")
+                output = args.output_dir / "run.json"
+                recovery = json.loads((ROOT / "configs" / "p020.json").read_text(encoding="utf-8"))
+                starts = args.gate_starts or ROOT / recovery["gate_starts"]
+                if not args.gate_starts and sha256_file(starts) != recovery["gate_starts_sha256"]:
+                    raise ValueError("bundled gate starts SHA-256 mismatch")
+                extra = recovery["rounds"] - recovery["parent_round"]
+                training.update(gate_starts=str(starts.resolve()), rounds=saved["round"] + extra)
+                for key in ("gate_slots", "gate_cap"):
+                    override = getattr(args, key)
+                    training[key] = recovery[key] if override is None else override
+                if (args.rounds if args.rounds is not None else training["rounds"]) <= saved["round"]:
+                    raise ValueError("a fork must advance beyond the parent round")
+            else:
+                args.resume = checkpoint
+                output = Path(saved["output"])
+                if args.output_dir is not None and args.output_dir.resolve() != output.parent:
+                    raise ValueError("resume must use the original output directory")
+            settings = FVIConfig(**training)
             game = GameConfig(**saved["config"])
             configured_device = saved.get("device", "cuda")
         else:
             name = "p013-smoke" if args.smoke else "p013"
             config = args.config or ROOT / "configs" / f"{name}.json"
             document = json.loads(config.read_text(encoding="utf-8"))
+            if "gate_starts" in document:
+                raise ValueError("use --fork-from with the full parent checkpoint to start recovery training")
             settings = FVIConfig(**document["training"])
             game = GameConfig(**document["game"])
             configured_device = document["device"]
@@ -98,7 +125,7 @@ def main(argv=None):
     handlers = {sig: signal.signal(sig, request_stop) for sig in (signal.SIGINT, signal.SIGTERM)}
     try:
         report = train_fvi(settings, game, output, device=args.device, on_round=progress,
-                           resume=args.resume, checkpoint_seconds=args.checkpoint_seconds,
+                           resume=args.resume, fork_from=args.fork_from, checkpoint_seconds=args.checkpoint_seconds,
                            on_start=start, stop_requested=lambda: stopped)
     finally:
         if writer is not None:

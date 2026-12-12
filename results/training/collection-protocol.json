@@ -1,0 +1,64 @@
+{
+ "name": "P-020 mixed4 training-only mean-height 8 entries",
+ "policy": {
+  "name": "P-013 seed101 average-001200",
+  "sha256": "c7baaf8d5aec8137415c6aec7edfc60d55ab1406fd44ccf2db1c69ecf8595677",
+  "inference": "graph_fp32",
+  "height_bonus": 0.0,
+  "gamma": 0.99
+ },
+ "width": 10,
+ "height": 20,
+ "rules": "project_rules_v2",
+ "randomizer": "iid",
+ "boundary": 8,
+ "gates": [
+  10,
+  12,
+  14,
+  16,
+  18
+ ],
+ "groups": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11,
+  12,
+  13,
+  14,
+  15
+ ],
+ "roots_per_group": 128,
+ "collection_seed": 220300000,
+ "branch_seed": 220300001,
+ "branch_repeats": 1,
+ "successes": [
+  64,
+  64,
+  64,
+  64,
+  64,
+  64
+ ],
+ "attempt_caps": [
+  16384,
+  16384,
+  16384,
+  16384,
+  16384,
+  16384
+ ],
+ "collect_batch_size": 128,
+ "branch_batch_size": 64,
+ "wall_budget_seconds": 5400,
+ "purpose": "p020-training-v1"
+}

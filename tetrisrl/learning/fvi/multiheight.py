@@ -6,6 +6,7 @@ from time import perf_counter
 import torch
 
 from tetrisrl.learning.fvi.rollout import ResidentRollout
+from tetrisrl.learning.fvi.gate_starts import GATE_GAME_SEEDS
 from tetrisrl.learning.fvi.replay import keep_recent
 from tetrisrl.learning.fvi.targets import learnable_indices, one_step_batch_targets
 from tetrisrl.learning.fvi.updates import make_loss
@@ -19,11 +20,21 @@ class MultiHeightRollout:
         if state is not None and tuple(state["heights"]) != self.heights:
             raise ValueError("resident heights differ from checkpoint")
         danger_slots = danger_settings.danger_slot_counts() if danger_settings is not None else {}
+        gate_slots = getattr(danger_settings, "gate_slots", 0)
+        if gate_slots and (danger_slots or 20 not in self.heights):
+            raise ValueError("gate starts require height 20 and no danger slots")
+        if gate_slots and any(seed in GATE_GAME_SEEDS for seed in seeds):
+            raise ValueError("ordinary rollout seeds overlap gate rollout seeds")
         self.groups = {}
         for i, height in enumerate(self.heights):
             game = replace(config, height=height)
             assigned = seeds[i::len(self.heights)]
             options = {"danger_slots": danger_slots.get(height, 0), "danger_settings": danger_settings}
+            if height == 20 and gate_slots:
+                options.update(gate_slots=gate_slots, gate_starts=danger_settings.gate_starts,
+                               gate_cap=danger_settings.gate_cap)
+            if state is not None and len(state["groups"][height]["slots"]) != slots // len(self.heights):
+                raise ValueError(f"resident slot count at height {height} differs from checkpoint")
             self.groups[height] = (ResidentRollout.from_state_dict(game, assigned, policy_seed, state["groups"][height],
                                                                   **options)
                                    if state is not None else

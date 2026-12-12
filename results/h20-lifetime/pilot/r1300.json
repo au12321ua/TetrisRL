@@ -1,0 +1,60 @@
+{
+ "name": "P-020 mixed4 10x20 lifetime development pilot",
+ "stream_key": "p020-mixed4-lifetime-v1",
+ "policy": {
+  "name": "P-020 mixed4 seed101 average-001300",
+  "sha256": "1b9b09ff337e032638a24329d300d44f6ecf3a0bf968d34c32eb67afc599f490",
+  "inference": "graph_fp32",
+  "gamma": 0.99,
+  "height_bonus": 0.0
+ },
+ "width": 10,
+ "height": 20,
+ "boundary": 8,
+ "gates": [
+  10,
+  12,
+  14,
+  16,
+  18
+ ],
+ "rules": "project_rules_v2",
+ "randomizer": "iid",
+ "groups": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7
+ ],
+ "roots_per_group": 128,
+ "collection_seed": 220340000,
+ "branch_seed": 220340001,
+ "branch_repeats": 2,
+ "successes": [
+  64,
+  64,
+  64,
+  64,
+  64,
+  64
+ ],
+ "attempt_caps": [
+  16384,
+  16384,
+  16384,
+  16384,
+  16384,
+  16384
+ ],
+ "collect_batch_size": 128,
+ "branch_batch_size": 64,
+ "wall_budget_seconds": 3600,
+ "survival_time": 30000000,
+ "allocator_limit_MiB": 6144,
+ "stopping": "8 fixed groups per model. Independent fresh empty-to-clear/death libraries, pairing exogenous streams by phase/group/repeat across rounds. Retain zero-entry groups, no replacement. Report insufficient if cap reached.",
+ "inference_summary": "P-019 fixed-success FFS, 8-group log jackknife t7 intervals. Also compare paired lifetime ratio (1400 / 1300) by leaving one matched group out. Exploratory only."
+}

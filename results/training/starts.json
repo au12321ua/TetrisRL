@@ -1,0 +1,224 @@
+{
+ "purpose": "p020-training-v1",
+ "collection_seed": 220300000,
+ "branch_seed": 220300001,
+ "source": {
+  "version": "927769f71df13587ce05a6598fdfae858ed798080af9cf6686f1ffc1c75eddab",
+  "protocol_sha256": "dff07df71572c7b3551506e2600b18c033c4806c74da7fb3ebd66df03e6c63a9",
+  "sqlite_sha256": "d9dee545df4db212a5d6ca41c8f00ab76b4303660ed493d26008ce966bd83cfe",
+  "policy": {
+   "name": "P-013 seed101 average-001200",
+   "sha256": "c7baaf8d5aec8137415c6aec7edfc60d55ab1406fd44ccf2db1c69ecf8595677",
+   "inference": "graph_fp32",
+   "height_bonus": 0.0,
+   "gamma": 0.99
+  },
+  "groups": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15
+  ],
+  "roots_per_group": 128,
+  "entries": 611,
+  "discarded_terminals": 0,
+  "discarded_invalid_boards": 0,
+  "live_pool": {
+   "starts": 611,
+   "unique_boards": 611,
+   "unique_roots": 277,
+   "mean_height": {
+    "min": 8.0,
+    "max": 8.7,
+    "mean": 8.143698854337151
+   }
+  }
+ },
+ "npz": {
+  "name": "starts.npz",
+  "sha256": "e6c1dfff3311216c0855b8ef30d972e89eeea76a1d52bb2cce5f51ddf245f424"
+ },
+ "root_encoding": "group * roots_per_group + root",
+ "branch": {
+  "seed_version": 1,
+  "stream_key": [
+   1265742888,
+   3212795144,
+   2732367175,
+   3532998897,
+   1779662216,
+   271515640,
+   1815303091,
+   2238089962
+  ],
+  "boundary": 8,
+  "batch_size": 512,
+  "attempt_cap_per_gate": 200000,
+  "stages": [
+   {
+    "level": 0,
+    "target": 10,
+    "target_successes": 4096,
+    "attempt_cap": 200000,
+    "successes": 4096,
+    "p": 0.06326962594440926,
+    "input_roots": 277,
+    "output_roots": 227,
+    "family_ess": 88.8106294002435,
+    "events": {
+     "carried": 0,
+     "death": 0,
+     "gate": 4096,
+     "failed": 60628
+    },
+    "cost": {
+     "pieces": 169570,
+     "accepted_pieces": 167317,
+     "attempts": 64724,
+     "started_attempts": 65931,
+     "step_calls": 346,
+     "wall_seconds": 14.95099320600275,
+     "pieces_per_second": 11341.721427036598
+    },
+    "rejected_in_simulation": {
+     "terminal": 0,
+     "invalid_board": 0
+    },
+    "starts": 4096,
+    "unique_boards": 4012,
+    "unique_roots": 227,
+    "mean_height": {
+     "min": 10.0,
+     "max": 11.1,
+     "mean": 10.1404541015625
+    }
+   },
+   {
+    "level": 1,
+    "target": 12,
+    "target_successes": 4096,
+    "attempt_cap": 200000,
+    "successes": 4096,
+    "p": 0.09810968159275497,
+    "input_roots": 227,
+    "output_roots": 197,
+    "family_ess": 63.53610191700308,
+    "events": {
+     "carried": 0,
+     "death": 0,
+     "gate": 4096,
+     "failed": 37644
+    },
+    "cost": {
+     "pieces": 425174,
+     "accepted_pieces": 421703,
+     "attempts": 41740,
+     "started_attempts": 42373,
+     "step_calls": 885,
+     "wall_seconds": 34.976686229987536,
+     "pieces_per_second": 12155.925727334163
+    },
+    "rejected_in_simulation": {
+     "terminal": 0,
+     "invalid_board": 0
+    },
+    "starts": 4096,
+    "unique_boards": 4091,
+    "unique_roots": 197,
+    "mean_height": {
+     "min": 12.0,
+     "max": 12.8,
+     "mean": 12.139916992187498
+    }
+   },
+   {
+    "level": 2,
+    "target": 14,
+    "target_successes": 4096,
+    "attempt_cap": 200000,
+    "successes": 4096,
+    "p": 0.18673050615595074,
+    "input_roots": 197,
+    "output_roots": 182,
+    "family_ess": 55.613360028639995,
+    "events": {
+     "carried": 0,
+     "death": 0,
+     "gate": 4096,
+     "failed": 17835
+    },
+    "cost": {
+     "pieces": 529884,
+     "accepted_pieces": 526881,
+     "attempts": 21931,
+     "started_attempts": 22271,
+     "step_calls": 1124,
+     "wall_seconds": 42.900558166002156,
+     "pieces_per_second": 12351.447688620578
+    },
+    "rejected_in_simulation": {
+     "terminal": 0,
+     "invalid_board": 0
+    },
+    "starts": 4096,
+    "unique_boards": 4094,
+    "unique_roots": 182,
+    "mean_height": {
+     "min": 14.0,
+     "max": 14.7,
+     "mean": 14.1417236328125
+    }
+   },
+   {
+    "level": 3,
+    "target": 16,
+    "target_successes": 4096,
+    "attempt_cap": 200000,
+    "successes": 4096,
+    "p": 0.2932540819249499,
+    "input_roots": 182,
+    "output_roots": 166,
+    "family_ess": 56.38073730550795,
+    "events": {
+     "carried": 0,
+     "death": 0,
+     "gate": 4096,
+     "failed": 9869
+    },
+    "cost": {
+     "pieces": 508439,
+     "accepted_pieces": 505951,
+     "attempts": 13965,
+     "started_attempts": 14190,
+     "step_calls": 1117,
+     "wall_seconds": 40.44502359699982,
+     "pieces_per_second": 12571.113941387726
+    },
+    "rejected_in_simulation": {
+     "terminal": 0,
+     "invalid_board": 0
+    },
+    "starts": 4096,
+    "unique_boards": 4096,
+    "unique_roots": 166,
+    "mean_height": {
+     "min": 16.0,
+     "max": 16.7,
+     "mean": 16.1449951171875
+    }
+   }
+  ]
+ }
+}

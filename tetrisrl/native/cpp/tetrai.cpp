@@ -233,6 +233,23 @@ extern "C" int tetrai_run(uint16_t* rows, int h, int w, const int32_t* pieces, i
                });
 }
 
+extern "C" int tetrai_step_batch(uint16_t* rows, const int32_t* pieces, int boards, int h,
+                                 uint8_t* terminal) {
+    if (!valid(h, WIDTH) || boards < 0) return -1;
+    Placement candidates[4 * WIDTH];
+    for (int b = 0; b < boards; ++b) {
+        const int piece = pieces[b];
+        if (piece < 0 || piece >= 7) return -1;
+        uint16_t* board = rows + b * h;
+        const int n = placements(board, h, WIDTH, piece, candidates, true);
+        if (n == 0) return -1;
+        const Placement& q = candidates[choose_tetrai(candidates, n, piece, h)];
+        std::copy_n(q.rows, h, board);
+        terminal[b] = q.terminal;
+    }
+    return 0;
+}
+
 // Indices are local to one piece, in the same rotation/column order as board_candidates_batch.
 extern "C" int tetrai_top8(const uint16_t* rows, int boards, int h, uint8_t* out) {
     if (!valid(h, WIDTH) || boards < 0) return -1;

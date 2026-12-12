@@ -5,6 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from functools import cached_property
 from math import isfinite
+from pathlib import Path
+from tetrisrl.learning.fvi.gate_starts import GATE_BRANCH_SEED, GATE_COLLECTION_SEED, GATE_DRAW_SEED, GATE_GAME_SEEDS
 from tetrisrl.learning.fvi.model import PLANE_SETS, MULTIHEIGHT_ARCHES, SPATIAL_ARCHES
 from tetrisrl.experiments.seeds import check_learning_seeds
 
@@ -49,6 +51,9 @@ class FVIConfig:
     rollout_seed: int = 1_000_000
     rollout_seed_span: int = 1_000_000
     seed: int = 101
+    gate_starts: str | None = None  # P-020 训练入口库；仅替换高 20 的部分开局
+    gate_slots: int = 0
+    gate_cap: int = 256
     danger_slots: str | None = None  # 高度:槽数，例如 "10:8,12:8,16:13,20:13"
     danger_headroom: int = 3
     danger_start_capacity: int = 64  # 每高度的起点总数
@@ -140,6 +145,19 @@ class FVIConfig:
                 raise ValueError(f"invalid {key}")
         if self.rollout_mode == "games" and self.rounds * self.games_per_round > self.rollout_seed_span:
             raise ValueError("rollout seeds exceed the assigned span")
+        if type(self.gate_cap) is not int or self.gate_cap < 1 or type(self.gate_slots) is not int:
+            raise ValueError("gate_cap must be positive and gate_slots must be an integer")
+        if self.gate_starts is not None or self.gate_slots:
+            if (not self.gate_starts or self.arch != "spatial_geom10" or self.piece_target != "iid_tetrai8"
+                    or self.target_mode != "sampled" or self.danger_slots is not None
+                    or 20 not in self.heights() or not 0 < self.gate_slots < self.rollout_slots // len(self.heights())):
+                raise ValueError("gate_starts requires P-013 sampled targets, equal height quotas, ordinary replay "
+                                 "and both gate and ordinary slots at height 20")
+            object.__setattr__(self, "gate_starts", str(Path(self.gate_starts).resolve()))
+            for seeds in (self.rollout_seeds(), self.validation_seeds()):
+                if (any(s in seeds for s in (GATE_COLLECTION_SEED, GATE_BRANCH_SEED, GATE_DRAW_SEED))
+                        or max(seeds.start, GATE_GAME_SEEDS.start) < min(seeds.stop, GATE_GAME_SEEDS.stop)):
+                    raise ValueError("gate seeds overlap with rollout or validation seeds")
         check_learning_seeds(self.rollout_seeds(), self.validation_seeds())
 
     def rollout_seeds(self):

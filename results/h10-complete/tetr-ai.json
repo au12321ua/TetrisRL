@@ -1,0 +1,10 @@
+{
+  "policy": "tetr-ai-v2",
+  "rules": "project_rules_v2",
+  "width": 10,
+  "height": 10,
+  "randomizer": "iid",
+  "seed_start": 219500000,
+  "episode_count": 1000,
+  "max_pieces": 300000
+}

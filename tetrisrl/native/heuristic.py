@@ -72,6 +72,9 @@ def load_native():
     lib.tetrai_run.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_int, ctypes.c_void_p,
                               ctypes.c_int, ctypes.c_void_p, ctypes.c_void_p, ctypes.POINTER(ctypes.c_int64)]
     lib.tetrai_run.restype = ctypes.c_int
+    lib.tetrai_step_batch.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int,
+                                     ctypes.c_int, ctypes.c_void_p]
+    lib.tetrai_step_batch.restype = ctypes.c_int
     return lib
 
 
@@ -118,6 +121,23 @@ def tetrai_candidates(game):
                        Components(*values[:-1].tolist()), int(values[-1]))
         for coords, post, outcome, values in zip(coordinates[:n], posts[:n], outcomes[:n], scores[:n], strict=True)
     ]
+
+
+def tetrai_step_batch(rows, pieces):
+    """Settle one tetr-ai v2 move per visible width-10 board."""
+    rows, pieces = np.asarray(rows), np.asarray(pieces)
+    if (rows.ndim != 2 or not 1 <= rows.shape[1] <= 32 or pieces.shape != (len(rows),)
+            or rows.dtype.kind not in "iu" or pieces.dtype.kind not in "iu"
+            or np.any(rows < 0) or np.any(rows >= 1024)
+            or np.any(pieces < 0) or np.any(pieces >= len(PIECE_NAMES))):
+        raise ValueError("tetr-ai requires width-10 row masks and a current piece per board")
+    after = np.array(rows, dtype=np.uint16, order="C", copy=True)
+    pieces = np.ascontiguousarray(pieces, dtype=np.int32)
+    terminal = np.empty(len(rows), dtype=np.uint8)
+    if load_native().tetrai_step_batch(after.ctypes.data, pieces.ctypes.data, len(rows),
+                                      rows.shape[1], terminal.ctypes.data):
+        raise RuntimeError("native tetr-ai batch step failed")
+    return after, terminal.astype(bool)
 
 
 class NativeEpisode:
