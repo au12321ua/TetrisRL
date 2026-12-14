@@ -1,0 +1,79 @@
+{% set best = table.r1500.lines %}
+{% set headline = '%.2f'|format(best.estimate / unit) ~ t(' billion', ' 亿') %}
+{% set score = headline ~ t(' estimated lines per game', '行 · 每局消行估计') %}
+{% set title = t('TetrisRL — Survival Tetris AI | ', 'TetrisRL · 俄罗斯方块 AI｜') ~ score if page == 'home' else t('IID Tetris AI benchmark — TetrisRL vs. tetr-ai, mean lines cleared', 'IID 俄罗斯方块 AI 基准测试 · TetrisRL 与 tetr-ai 平均消行对比') %}
+{% set description = t('TetrisRL estimates ' ~ headline ~ ' lines cleared per game on a 10×20 board with uniform IID pieces, straight drops, no preview and no hold. Compare our tetr-ai port and verify the data.', '10×20 棋盘、IID 独立等概率发块、纯直落、无预览、无暂存。TetrisRL 估计每局平均消行 ' ~ headline ~ '行，可与同规则的 tetr-ai 移植版比较并复算成绩。') %}
+{% set bench = home ~ 'benchmark/' %}
+{% set primary = models.recommended %}
+{% set source = release ~ 'results/h20-lifetime/' %}
+{% macro icon(name) -%}
+<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><use href="#i-{{ name }}"/></svg>
+{%- endmacro %}
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fff4c9">
+  <title>{{ title }}</title>
+  <meta name="description" content="{{ description }}">
+  <link rel="canonical" href="{{ urls[lang] }}">
+  {% for code, url in urls.items() %}
+  <link rel="alternate" hreflang="{{ code }}" href="{{ url }}">
+  {% endfor %}
+  <link rel="alternate" hreflang="x-default" href="{{ urls.en }}">
+  <link rel="icon" href="{{ root }}assets/mark.svg">
+  <meta property="og:title" content="{{ title }}">
+  <meta property="og:description" content="{{ description }}">
+  <meta property="og:url" content="{{ urls[lang] }}">
+  <meta property="og:type" content="website">
+  <link rel="stylesheet" href="{{ root }}assets/site.css">
+  <script defer src="{{ root }}assets/site.js"></script>
+  <script type="application/ld+json">
+  {% set extra = {'codeRepository': repo, 'programmingLanguage': 'Python'} if page == 'home' else
+     {'distribution': {'@type': 'DataDownload', 'contentUrl': base_url ~ 'results.json', 'encodingFormat': 'application/json'}} %}
+  {{ dict(extra, **{'@context': 'https://schema.org', '@type': 'SoftwareSourceCode' if page == 'home' else 'Dataset',
+      'name': title, 'url': urls[lang], 'inLanguage': lang, 'description': description,
+      'license': repo ~ '/blob/v' ~ version ~ '/LICENSE', 'version': version,
+      'author': {'@type': 'Person', 'name': 'au12321ua', 'url': 'https://github.com/au12321ua'},
+      'isBasedOn': repo ~ '/tree/v' ~ version})|tojson }}
+  </script>
+</head>
+<body>
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+  <symbol id="i-world" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4" ry="9.5"/><path d="M3 12h18"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4 20 12 7 20Z" fill="currentColor"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="M18 5 7 12l11 7Z" fill="currentColor"/><path d="M5 5v14"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="m6 5 11 7-11 7Z" fill="currentColor"/><path d="M19 5v14"/></symbol>
+  <symbol id="i-restart" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></symbol>
+  <symbol id="i-ci" viewBox="0 0 24 24"><path d="M2 8v8m20-8v8M2 12h20"/><circle cx="12" cy="12" r="3" fill="currentColor"/></symbol>
+</svg>
+<header class="wrap">
+  <a class="brand" href="{{ home }}"><img src="{{ root }}assets/mark.svg" width="44" height="44" alt="">TetrisRL</a>
+  <nav aria-label="{{ t('Main', '主导航') }}">
+    <a href="{{ home }}" {% if page == 'home' %}aria-current="page"{% endif %}>{{ t('Overview','概览') }}</a>
+    <a href="{{ bench }}" {% if page == 'benchmark' %}aria-current="page"{% endif %}>{{ t('Benchmark','基准测试') }}</a>
+    <a href="{{ home }}#research">{{ t('Research','研究') }}</a>
+    <a href="{{ home }}#downloads">{{ t('Downloads','下载') }}</a>
+  </nav>
+  <div class="tools">
+    <a href="{{ switch }}" lang="{{ t('zh-CN','en') }}">{{ icon('world') }}{{ t('中文','English') }}</a>
+    <a href="{{ repo }}">GitHub {{ icon('up') }}</a>
+  </div>
+</header>
+<main>{% block content %}{% endblock %}</main>
+<footer>
+  <div class="wrap">
+    <a class="brand" href="{{ home }}"><img src="{{ root }}assets/mark.svg" width="28" height="28" alt="">TetrisRL</a>
+    <a href="{{ repo }}/releases/tag/v{{ version }}">v{{ version }}</a>
+    <a href="{{ release }}LICENSE">MIT</a>
+    <a href="{{ release }}docs/credits.md">{{ t('Credits','致谢') }}</a>
+    <a href="{{ release }}CITATION.cff">{{ t('Cite this work','引用') }} {{ icon('up') }}</a>
+  </div>
+</footer>
+</body>
+</html>

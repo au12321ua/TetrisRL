@@ -211,16 +211,25 @@ def independent_ratio(first, second, first_count, second_count):
     return {"estimate": point, "ci95": log_interval(point, math.sqrt(total_var), math.floor(df))}
 
 
-def direct_lifetime(pieces):
-    """Summarize independent games observed through natural termination."""
-    count = len(pieces)
-    estimate = mean(pieces)
-    se = stdev(pieces) / math.sqrt(count)
+def direct_mean(values):
+    """Mean and Student interval for independent, complete games."""
+    count = len(values)
+    estimate = mean(values)
+    se = stdev(values) / math.sqrt(count)
     half_width = student95(count - 1) * se
     return {
-        "episodes": count, "total_pieces": sum(pieces), "estimate": estimate, "se": se, "relative_se": se / estimate,
-        "median": median(pieces), "min": min(pieces), "max": max(pieces),
+        "estimate": estimate, "se": se,
         "ci95": [estimate - half_width, estimate + half_width],
+    }
+
+
+def direct_lifetime(pieces):
+    """Summarize independent games observed through natural termination."""
+    result = direct_mean(pieces)
+    return {
+        **result, "episodes": len(pieces), "total_pieces": sum(pieces),
+        "relative_se": result["se"] / result["estimate"],
+        "median": median(pieces), "min": min(pieces), "max": max(pieces),
     }
 
 

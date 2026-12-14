@@ -807,6 +807,11 @@ dependencies = [
 dev = [
     { name = "pytest" },
 ]
+site = [
+    { name = "gymnasium" },
+    { name = "jinja2" },
+    { name = "numpy" },
+]
 
 [package.metadata]
 requires-dist = [
@@ -821,6 +826,11 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [{ name = "pytest", specifier = ">=9.2.0" }]
+site = [
+    { name = "gymnasium", specifier = ">=1.4.0" },
+    { name = "jinja2", specifier = ">=3.1.6" },
+    { name = "numpy", specifier = ">=2.5.4" },
+]
 
 [[package]]
 name = "torch"

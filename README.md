@@ -1,10 +1,10 @@
-# TetrisRL
+# TetrisRL — Survival Tetris AI without preview
 
-[简体中文](README.zh-CN.md)
+[Project site](https://au12321ua.github.io/TetrisRL/) · [IID Tetris AI benchmark](https://au12321ua.github.io/TetrisRL/benchmark/) · [简体中文](README.zh-CN.md)
 
-We built a Tetris engine and trained a neural network through self-play to clear as many lines as possible. One set of weights works across board heights. We also built tools to estimate how many pieces it can play before losing a very long game and to train it to recover when the stack gets high.
+On a **10×20 board with uniform IID pieces, no preview, no hold and straight drops**, we estimate that TetrisRL clears **1.817 billion lines per game** on average (95% interval 1.386–2.383 billion). This is a forward flux sampling estimate for the released round 1,500 model. Under the same rules, our port of misakamm’s tetr-ai V2.0 averaged **278.4 million lines** in [250 complete games](results/h20-lifetime/tetr-ai-direct.csv).
 
-You can watch the network and our port of misakamm’s tetr-ai V2.0 play the same sequence of pieces, train your own model, and check the results against the recorded games and evaluation data.
+We trained a neural network through self-play and gave it extra practice recovering from high stacks. You can [replay a recovery step by step](https://au12321ua.github.io/TetrisRL/#replay), [watch both players](#watch-a-game), [download the model](models/p020-s101-r1500-avg.pt) or [recompute the results](#check-the-results-and-train-a-model).
 
 ## Game rules
 
@@ -30,6 +30,8 @@ Both models have 79,345 parameters. We trained the first for 1,200 rounds across
 **On 10×10 boards**, the two models played the same 128 piece sequences. SE denotes the standard error of the mean. The heuristic played 1,000 independent games. All games ended naturally. The ratio of mean lines for round 1,500 to round 1,200 was 0.980 (95% CI 0.784–1.234). The interval is wide enough to include a decline.
 
 **On 10×20 boards**, we estimated how many pieces each model can play from an empty board before topping out. We measured how often the stack grew high, then replayed those positions with different piece sequences to estimate how often the player failed to recover. The estimates use 32 independent groups for round 1,500 and 224 for round 1,200. The heuristic’s mean comes from 250 complete games.
+
+**From pieces to lines.** Each piece adds four cells. Each cleared row removes ten. Multiply mean lifetime by 0.4 to approximate mean lines per game. The terminal board can retain at most 204 cells including overflow, so the conversion overstates the mean by at most 20.4 lines. The main uncertainty comes from estimating lifetime. We use the recorded line counts for the heuristic. Upstream tetr-ai checks for top-out before clearing lines, so its own reported score belongs to a different ruleset.
 
 The newer model’s estimated mean lifetime was **19.22 times** the original model’s (95% CI 14.53–25.43) and **6.53 times** the heuristic’s direct mean (4.87–8.75). It recovered more often once the stack was high. These intervals describe evaluation uncertainty for the models we tested. We used one training seed.
 

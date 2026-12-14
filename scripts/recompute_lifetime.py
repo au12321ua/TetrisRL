@@ -14,6 +14,7 @@ sys.path.insert(0, str(REPO / "tetrisrl" / "experiments"))
 
 from lifetime_statistics import (
     direct_lifetime,
+    direct_mean,
     independent_ratio,
     observed_survival,
     paired_lifetime_ratio,
@@ -100,13 +101,22 @@ def load_direct(path, spec):
             seed in games
             or row["ending"] != "terminated"
             or not 0 < pieces <= spec["max_pieces"]
-            or not 0 <= lines * 10 <= pieces * 4
+            or lines < 0 or not 0 < pieces * 4 - lines * 10 <= 204
         ):
             raise ValueError(f"Invalid direct game for seed {seed}")
-        games[seed] = pieces
+        games[seed] = pieces, lines
     if games.keys() != set(range(spec["seed_start"], spec["seed_start"] + spec["episodes"])):
         raise ValueError("Direct seed coverage does not match the protocol")
-    return list(games.values())
+    return tuple(zip(*games.values()))
+
+
+def estimated_lines(lifetime):
+    """10×20, empty start. At most 200 visible cells plus the last four remain."""
+    lo, hi = lifetime["ci95"]
+    # The point approximation ignores the residual. Widen the lower endpoint
+    # to include every possible residual, even when the last move clears rows.
+    return {"estimate": 0.4 * lifetime["estimate"], "max_residual_lines": 20.4,
+            "ci95": [max(0, 0.4 * lo - 20.4), 0.4 * hi]}
 
 
 def p014_survival(path, spec):
@@ -144,6 +154,7 @@ def recompute(directory):
     for policy, group_list in groups.items():
         horizon = protocol["survival_time"] if policy == "network" else None
         summary = summarize_splitting(group_list, targets, survival_time=horizon)
+        summary["mean_lines"] = estimated_lines(summary["lifetime"])
         summary["p12_18"] = passage_summary(group_list, targets, targets.index(12) + 1, targets.index(18) + 1)
         summaries[policy] = summary
         stages = [stage for group in groups[policy] for run in group["repeats"] for stage in run]
@@ -168,7 +179,9 @@ def recompute(directory):
         "from": 12, "to": 18,
         **compare(network["p12_18"], tetrai["p12_18"]),
     })
-    direct = direct_lifetime(load_direct(directory / "tetr-ai-direct.csv", metadata["tetr-ai_direct"]))
+    pieces, lines = load_direct(directory / "tetr-ai-direct.csv", metadata["tetr-ai_direct"])
+    direct = direct_lifetime(pieces)
+    direct["mean_lines"] = direct_mean(lines)
     direct["truncated_count"] = 0
     survival = network["survival_exponential_approximation"]
     survival["lifetime_interval_transformed"] = [

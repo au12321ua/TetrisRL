@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block content %}
+{% set net = high.recovery.r1500 %}
+{% set direct = high['tetr-ai_direct'] %}
+{% set check = high['tetr-ai_splitting_over_direct'] %}
+{% set upstream = 'https://github.com/misakamm/tetr-ai/tree/b336d5dc36f957d0e20613bcc286cd8efc21f906' %}
+{% macro mean(x) %}{{ ('%.2f' if zh else '%.3f')|format(x / unit) }}{{ t(' billion',' 亿') }}{% endmacro %}
+<section class="page-title">
+  <div class="artwork" aria-hidden="true">
+    <img class="block-t" src="{{ root }}assets/mark.svg" alt="">
+    <img class="block-o" src="{{ root }}assets/piece-o.svg" alt="">
+  </div>
+  <div class="wrap">
+    <h1>{% if zh %}IID 俄罗斯方块 <span>AI 基准测试</span>{% else %}IID Tetris AI benchmark{% endif %}</h1>
+    <p class="lead">{{ t('How many lines can a Tetris AI clear with no preview? On a 10×20 board, we estimate','在无预览的 10×20 棋盘上，俄罗斯方块 AI 每局能消多少行？TetrisRL 第 1500 轮模型估计平均消行') }}
+      <strong>{{ mean(best.estimate) }}</strong>{{ t(' lines per game for TetrisRL at round 1,500. Our tetr-ai V2.0 port averaged','行，同规则下的 tetr-ai V2.0 移植版实测平均消行') }}
+      <strong>{{ direct.mean_lines.estimate|number }}</strong> {{ t('lines across 250 complete games.','行，共 250 局。') }}
+      {{ t('Measured in pieces, the model’s estimated mean lifetime is','按落下的方块数计算，模型估计平均寿命为移植版实测均值的') }}
+      <strong>{{ '%.2f'|format(ratio.estimate) }}{{ t('×',' 倍') }}</strong>{{ t(' the port’s direct mean.','。') }}</p>
+  </div>
+</section>
+<div class="wrap report">
+  <aside>
+    <a href="#results">10×20 · {{ t('Long games','长局') }}</a>
+    <a href="#method">{{ t('Estimation method','估计方法') }}</a>
+    <a href="#complete">10×10 · {{ t('Complete games','完整对局') }}</a>
+    <a href="#history">{{ t('Published results','历史成绩') }}</a>
+    <a href="#verify">{{ t('Verify the numbers','复算成绩') }}</a>
+  </aside>
+  <article>
+    <section id="results">
+      <h2>{{ t('10×20 mean lines cleared','10×20 平均消行') }}</h2>
+      <p>{{ t('Each shape has probability 1/7 on every draw, independent of past draws. Players see only the board and the current piece. No hold, no preview. They choose an orientation and column, then drop straight down. Four hidden rows allow spawning. Full rows clear before top-out, and the final clear counts.',
+        '七种方块独立等概率出现，每种概率为 1/7。只能看当前块和盘面，无暂存、无预览，选定朝向和列后从顶部直落。另有四行隐藏出生区。先消行，再判越界，最后一步的消行计入成绩。') }}</p>
+      <table>
+        <thead><tr><th>{{ t('Player','策略') }}</th><th>{{ t('Mean lines','平均消行') }}</th>
+          <th>{{ t('95% interval','95% 区间') }}</th><th>{{ t('Sample','样本') }}</th></tr></thead>
+        <tbody>
+        {% for key, row in table.items() %}
+          <tr {% if key == "r1500" %}class="featured"{% endif %}>
+            <th scope="row">{{ 'tetr-ai V2.0' if key == 'tetr-ai' else 'TetrisRL · ' ~ key[1:] }}</th>
+            <td>{{ row.lines.estimate|number }}</td>
+            <td data-label="{{ t('95% CI','95% 区间') }}">{{ row.lines.ci95[0]|number }} – {{ row.lines.ci95[1]|number }}</td>
+            <td data-label="{{ t('Sample','样本') }}">{{ row.n }} {{ t('games','局') if key == 'tetr-ai' else t('groups','组') }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      <small>{{ t('Network rows are estimates from independent sampling groups. The tetr-ai row uses recorded line counts. Figures are rounded to the nearest line. All networks share one training seed.',
+      '网络各行由独立采样组估计，tetr-ai 使用完整对局记录中的消行数。数值四舍五入到行。所有网络来自同一个训练种子。') }}</small>
+      <p>{{ t('We release the weights for rounds 1,200 and 1,500. Round 1,300 has the largest point estimate. Its paired comparison with round 1,500 does not establish a winner. The 95% interval for the lifetime ratio (1500 / 1300) is',
+      '仓库发布第 1200 轮和第 1500 轮的权重。第 1300 轮点估计最高，但配对比较未分出胜负。第 1500 轮与第 1300 轮的寿命比值为') }}
+        {% set paired = high.lifetime_ratios.r1500_over_r1300 %}
+        {{ t('', '%.2f，95%% 区间为'|format(paired.estimate)) }} {{ '%.2f–%.2f'|format(*paired.ci95) }}{{ t('.', '。') }}</p>
+      <a class="link" href="{{ source }}tetr-ai-direct.csv">{{ t('250 direct games · CSV','250 局实测记录 · CSV') }} {{ icon('up') }}</a>
+    </section>
+    <section id="method">
+      <h2>{{ t('From rare losses to mean lines','从罕见出局估计平均消行') }}</h2>
+      <p>{{ t('The round 1,500 model played','第 1500 轮模型常规采集了') }} {{ net.collection_pieces|number }}
+        {{ t('pieces in','块，共') }} {{ net.roots|number }} {{ t('segments without a top-out. A segment starts empty and ends when the board empties again or the player loses. IID draws make each return to an empty board a fresh start.',
+        '个空盘段，没有一次自然出局。每段从空盘开始，到再次清空或出局结束。由于独立发块且策略不记历史，清空后可以重新起算。') }}</p>
+      <h3>{{ t('1. Measure how often the stack gets high','1. 测量遇险频率') }}</h3>
+      <p>{{ t('We recorded','共记录') }} {{ net.entries|number }}
+        {{ t('entries into danger, one every','次遇险，平均间隔') }} {{ '%.2f'|format(net.pieces_per_entry.estimate) }}
+        {{ t('pieces. An entry occurs when mean column height reaches 8 from below. A direct loss below 8 also counts. Dropping below 8 ends the excursion.',
+        '块。消行后十列的平均高度从 8 以下升到至少 8 算遇险，跌回 8 以下算脱险。低于 8 时直接出局也计一次遇险。') }}</p>
+      <h3>{{ t('2. Estimate the probability of failing to recover','2. 估计遇险后出局的概率') }}</h3>
+      <p>{{ t('Forward flux sampling replays saved positions with fresh IID draws. We sample first passages to mean heights 10, 12, 14, 16, 18 and finally top-out, always before recovering. Early top-outs carry forward. Reaching 64 successes in n attempts gives a conditional estimate of 63 / (n − 1).',
+        '前向通量采样从保存的盘面换一条独立发块序列续玩。依次测量脱险前首次达到均高 10、12、14、16、18 和出局的概率，提前出局会传递到后续各关。某关第 n 次尝试收齐 64 次成功，条件概率估计为 63 / (n − 1)。') }}</p>
+      <p>{{ t('Multiply the six probabilities within a run, average four runs per group, then weight groups by entry count. This gives','每套续玩先把六关概率相乘，组内四套求平均，再按各组遇险次数加权，得到每百万次遇险估计出局') }}
+        <strong>{{ '%.5f'|format(net.conditional_death.estimate*1e6) }}</strong>
+        {{ t('estimated losses per million entries.','次。') }}</p>
+      <h3>{{ t('3. Convert pieces to lines','3. 从方块数换算消行数') }}</h3>
+      <div class="formula">{{ '%.2f'|format(net.pieces_per_entry.estimate) }} ÷ ({{ '%.5f'|format(net.conditional_death.estimate*1e6) }} / 10⁶) ≈ {{ ('%.3f' if zh else '%.4f')|format(net.lifetime.estimate/unit) }}{{ t(' billion',' 亿') }} {{ t('pieces','块') }}<br>
+        {{ ('%.3f' if zh else '%.4f')|format(net.lifetime.estimate/unit) }}{{ t(' billion',' 亿') }} × 4 / 10 ≈ {{ mean(best.estimate) }} {{ t('lines','行') }}</div>
+      <p>{{ t('Starting empty, each piece adds four cells and each line removes ten. The final board holds at most 200 visible cells plus four from the last piece. Ignoring this remainder overstates the conversion by at most 20.4 lines. We subtract that bound from the lower interval endpoint.',
+        '从空盘开始，每块增加四格，每行消去十格。终局残留最多是盘内 200 格加最后一块的四格。因此略去残留最多高估 20.4 行，区间下限已扣除这一上界。') }}</p>
+      <p>{{ t('The estimated mean lifetime in pieces is','以块数计，估计平均寿命是 tetr-ai 移植版实测均值的') }}
+        <strong>{{ '%.2f'|format(ratio.estimate) }}{{ t('×',' 倍') }}</strong> {{ t('the direct mean of the tetr-ai port','') }}
+        (95% CI {{ '%.2f–%.2f'|format(*ratio.ci95) }}){{ t('. We use a delete-one-group jackknife on log lifetime and a t interval. These intervals describe evaluation uncertainty for fixed policies. They exclude variation across training seeds.',
+        '。对数寿命采用逐组留一法估计标准误并构造 t 区间。它只反映固定策略的评估抽样误差，不覆盖训练种子间的差异。') }}</p>
+      <h3>{{ t('Cross-check on tetr-ai','用 tetr-ai 交叉核对') }}</h3>
+      <p>{{ t('For the port, we also estimated mean lifetime from 64 independent groups. The ratio of this estimate to the direct mean was','在移植版上，用 64 组独立样本做相同方法的验证，分段寿命估计与实测寿命的比值为') }}
+        {{ '%.3f'|format(check.estimate) }} (95% CI {{ '%.3f–%.3f'|format(*check.ci95) }}){{ t('. The methods agree within sampling uncertainty for this heuristic. Direct validation of the neural estimate remains open.',
+        '。这次对照的两种方法在抽样误差内相符。神经网络的长局估计仍待直接验证。') }}</p>
+      <a class="link" href="{{ release }}docs/h20-lifetime.md">{{ t('Derivation and worked example (Chinese)','完整推导和逐组算例') }} {{ icon('up') }}</a>
+    </section>
+    <section id="complete">
+      <h2>{{ t('10×10 complete games','10×10 完整对局') }}</h2>
+      <p>{{ t('Every game ended naturally. The networks shared the same piece sequences, while the port played independent games. SE is the standard error of the mean.',
+        '全部自然结束。各网络使用相同发块序列，移植版独立采集。SE 表示均值的标准误。') }}</p>
+      <table>
+        <thead><tr><th>{{ t('Player','策略') }}</th><th>{{ t('Mean lines ± SE','平均消行 ± SE') }}</th><th>{{ t('Median','中位数') }}</th><th>{{ t('Games','局数') }}</th></tr></thead>
+        <tbody>
+        {% for key, row in low.items() %}
+          <tr {% if key == 'r1500' %}class="featured"{% endif %}>
+            <th scope="row">{{ 'tetr-ai V2.0' if key == 'tetr-ai' else 'TetrisRL · ' ~ key[1:] }}</th>
+            <td>{{ row.lines_mean|number }} ± {{ row.lines_se|number }}</td>
+            <td data-label="{{ t('Median','中位数') }}">{{ '{:,.1f}'.format(row.lines_median) }}</td><td data-label="{{ t('Games','局数') }}">{{ row.episodes|number }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      <a class="link" href="{{ release }}results/h10-complete/episodes.csv">{{ t('Complete games · CSV','完整对局 · CSV') }} {{ icon('up') }}</a>
+    </section>
+    <section id="history">
+      <h2>{{ t('Published 10×20 results','已公开的 10×20 成绩') }}</h2>
+      <p>{{ t('These approximate historical figures come from the','下表引自') }}
+        <a href="{{ upstream }}#published-records">{{ t('tetr-ai V2.0 record summary','tetr-ai V2.0 的成绩汇总') }}</a>{{ t('. Rules and evaluation methods vary. In particular, upstream tetr-ai checks top-out before clearing lines. Its reported score is separate from our same-rules port above.',
+        '，为约数。各项规则和评估方法存在差异。尤其是上游 tetr-ai 先判越界再消行，其自报成绩与上表的同规则移植版需要分开看。') }}</p>
+      <table>
+        <thead><tr><th>{{ t('Strategy','策略') }}</th><th>{{ t('Reported lines','公开消行数') }}</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Dellacherie</th><td>≈ 5,000,000</td></tr>
+          <tr><th scope="row">Boumaza</th><td>≈ 35,000,000</td></tr>
+          <tr><th scope="row">Thiery &amp; Scherrer</th><td>≈ 35,000,000</td></tr>
+          <tr><th scope="row">Gabillon et al.</th><td>≈ 51,000,000</td></tr>
+          <tr><th scope="row">Misakamm · tetr-ai V2.0</th><td>≈ 270,000,000</td></tr>
+        </tbody>
+      </table>
+      <a class="link" href="{{ release }}docs/credits.md">{{ t('Port details and references (Chinese)','移植细节和参考资料') }} {{ icon('up') }}</a>
+    </section>
+    <section id="verify">
+      <h2>{{ t('Verify the numbers','复算成绩') }}</h2>
+      <p>{{ t('From a current repository checkout with Python 3.12 and NumPy, run the following command. It reads the archived counts and requires no GPU or model inference.',
+      '使用 Python 3.12 和 NumPy，在最新仓库根目录运行下列命令。脚本读取归档计数，无需 GPU 或模型推理。') }}</p>
+      <pre><code>python scripts/recompute.py</code></pre>
+      <p>{{ t('The default model is','默认模型为') }} <code>{{ primary }}</code> · v{{ version }}.</p>
+      <a class="row" href="{{ root }}results.json" download>{{ t('Recomputed results · JSON','复算结果 · JSON') }} {{ icon('download') }}</a>
+      <a class="row" href="{{ source }}r1500.json">{{ t('Frozen protocol','冻结协议') }} {{ icon('up') }}</a>
+      <a class="row" href="{{ source }}groups.csv">{{ t('Group counts','分组计数') }} {{ icon('up') }}</a>
+      <a class="row" href="{{ source }}stages.csv">{{ t('Stage counts','逐关计数') }} {{ icon('up') }}</a>
+      <a class="row" href="{{ home }}#downloads">{{ t('Download model weights','下载模型权重') }} {{ icon('arrow') }}</a>
+    </section>
+  </article>
+</div>
+{% endblock %}

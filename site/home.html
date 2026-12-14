@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero">
+  <div class="artwork" aria-hidden="true">
+    <img class="block-t" src="{{ root }}assets/mark.svg" alt="">
+    {% for shape in 'olsizj' %}
+    <img class="block-{{ shape }}" src="{{ root }}assets/piece-{{ shape }}.svg" alt="">
+    {% endfor %}
+  </div>
+  <div class="wrap split">
+    <div class="intro">
+      <h1>{% if zh %}平均每局消行 <span>{{ headline }}行</span>{% else %}<span>{{ headline }}</span> lines per game{% endif %}</h1>
+      <p class="precision">{{ icon('ci') }}{{ t('Estimated mean','抽样估计') }} · 95% {{ t('CI','置信区间') }}
+        {{ '%.2f–%.2f'|format(best.ci95[0]/unit, best.ci95[1]/unit) }}{{ t(' billion',' 亿行') }}</p>
+      <p class="lead">{{ t('TetrisRL is a survival Tetris AI trained through self-play. We estimate its score on a 10×20 board with uniform IID pieces, straight drops, no preview and no hold.',
+      'TetrisRL 是通过自我对局训练的俄罗斯方块 AI。在 10×20 棋盘上，七种方块独立等概率出现（IID）。只能直落，不能预览或暂存。') }}</p>
+      <div class="actions">
+        <a class="button solid" href="{{ bench }}">{{ t('View benchmark','查看基准测试') }} {{ icon('arrow') }}</a>
+        <a class="button" href="#downloads">{{ icon('download') }} {{ t('Get model','下载模型') }}</a>
+      </div>
+    </div>
+    <figure id="replay">
+      <div class="viewer">
+        <div class="boards">
+          {% for side in replay.sides %}
+          <div>
+            <div class="score"><strong>{{ t('Round ', '第 ') }}{{ 1200 if loop.first else 1500 }}{{ t('',' 轮') }}</strong>
+              <span><b>{{ side[6].lines }}</b> {{ t('lines','行') }}</span>
+            </div>
+            <div class="board" role="img" aria-label="{{ t('Mean height','均高') }} {{ side[6].height }}" data-label="{{ t('Mean height','均高') }}">
+              {%- for cell in side[6].cells %}<i class="p{{ cell }}"></i>{% endfor -%}
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        <div class="controls" hidden>
+          <button id="play" aria-label="{{ t('Play','播放') }}" data-play="{{ t('Play','播放') }}" data-pause="{{ t('Pause','暂停') }}">{{ icon('play') }}</button>
+          <button id="prev" aria-label="{{ t('Previous piece','上一步') }}">{{ icon('prev') }}</button>
+          <button id="next" aria-label="{{ t('Next piece','下一步') }}">{{ icon('next') }}</button>
+          <input type="range" aria-label="{{ t('Piece number','落子步数') }}" min="0" max="{{ replay.pieces|length }}" value="6">
+          <output>06 / {{ replay.pieces|length }}</output>
+          <button id="reset" aria-label="{{ t('Restart','重置') }}">{{ icon('restart') }}</button>
+        </div>
+      </div>
+      <figcaption><a href="#example">{{ t('Recovery replay','险局回放') }}</a> ·
+        <span id="note">{{ t('Piece 6. The first different move.','第 6 块，首次选择不同的落点。') }}</span></figcaption>
+      <script id="recording" type="application/json">{{ replay|tojson }}</script>
+    </figure>
+  </div>
+</section>
+<section class="wrap split comparison">
+  <div>
+    <h2>{{ t('How it compares','同规则对比') }}</h2>
+    <p id="summary-20">{{ t('On 10×20, our round 1,500 model has an estimated mean lifetime of','在 10×20 上，第 1500 轮模型的估计平均寿命是同规则 tetr-ai V2.0 移植版实测均值的') }}
+      <strong>{{ '%.2f'|format(ratio.estimate) }}{{ t('×',' 倍') }}</strong>{{ t(' the measured mean of our tetr-ai V2.0 port under the same rules.','。') }}
+      {{ t('Both players must drop each piece straight down.','两者都只能从顶部直落。') }}</p>
+    <p id="summary-10" hidden>{{ t('On 10×10, each model played 128 complete games on the same piece sequences. Round 1,500 averaged','在 10×10 上，两版网络用相同发块序列直接玩完 128 局。第 1500 轮平均消行') }}
+      <strong>{{ low.r1500.lines_mean|number }}</strong> {{ t('lines. The independent tetr-ai sample averaged','行，tetr-ai 移植版独立对照平均消行') }}
+      {{ low['tetr-ai'].lines_mean|number }}{{ t(' lines.', ' 行。') }}</p>
+    <a class="link" href="{{ bench }}#results">{{ t('All results and intervals','全部成绩和区间') }} {{ icon('arrow') }}</a>
+  </div>
+  <div class="chart">
+    <div class="chart-top">
+      <h3>{{ t('Mean lines cleared','每局平均消行') }}</h3>
+      <div class="switch" hidden>
+        {% for height in [20,10] %}
+        <button aria-pressed="{{ 'true' if loop.first else 'false' }}" aria-controls="chart-{{ height }} summary-{{ height }}">10×{{ height }}</button>
+        {% endfor %}
+      </div>
+    </div>
+    {% set labels = {'r1500': 'TetrisRL · 1500', 'tetr-ai': 'tetr-ai V2.0', 'r1200': 'TetrisRL · 1200'} %}
+    {% for height in [20,10] %}
+    {% set maximum = best.estimate if height == 20 else [low.r1500.lines_mean,low.r1200.lines_mean,low['tetr-ai'].lines_mean]|max %}
+    <div id="chart-{{ height }}" {% if height == 10 %}hidden{% endif %}>
+      {% for key, label in labels.items() %}
+      {% set amount = table[key].lines.estimate if height == 20 else low[key].lines_mean %}
+      <div class="bar {{ key }}">
+        <div>{{ label }}<strong>{{ amount|number }}</strong></div>
+        <div class="track"><div style="width:{{ '%.4f'|format(amount/maximum*100) }}%"></div></div>
+      </div>
+      {% endfor %}
+      <small>10×{{ height }} · {% if height == 20 %}{{ t('Networks estimated by forward flux sampling. The port played 250 complete games.','网络采用前向通量采样估计，移植版实测 250 局。') }}
+      {% else %}{{ t('Complete games only. Each network played 128 games and the port played 1,000.','全部自然结束。每个网络各 128 局，移植版 1,000 局。') }}{% endif %}</small>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+<section class="wrap split research" id="research">
+  <div><h2>{{ t('Research','研究') }}</h2>
+    <p>{{ t('What changes when a model that rarely gets into trouble spends more time practicing how to get out?','一个很少遇险的模型，如果能多练习脱险，会发生什么变化？') }}</p></div>
+  <div>
+    <details id="example" open>
+      <summary>{{ t('Why the sixth piece matters','第六块 J 的两种落法') }}</summary>
+      <p>{{ t('In the replay, both networks start at mean column height 12.2. The older model places the J vertically. The new one lays it flat. By piece 17, the new model has left a well for the I and clears four rows. Its mean height falls to 7.5. The older model stays at 13.5.',
+      '回放从均高 12.2 的同一盘面开始。旧模型竖放 J，新模型横放。到第 17 块时，新模型留出了深井，竖放 I 一次消四行，均高降到 7.5。旧模型的均高仍有 13.5。') }}</p>
+      <p>{{ t('This selected example illustrates a decision. Striped cells belong to the starting board. The counters show lines cleared since the replay began.',
+      '这是特意挑选的示例。带斜纹的格子来自初始盘面，计数器只统计回放期间的消行。') }}</p>
+      <a class="link" href="{{ release }}results/recovery/README.md">{{ t('Recorded starting position','起点和发块记录') }} {{ icon('up') }}</a>
+    </details>
+    <details>
+      <summary>{{ t('Learning to recover from a high stack','让模型练习从险局脱身') }}</summary>
+      {% set counts = trials.reached_14_16_18 %}
+      <p>{{ t('During 300 more training rounds, 4 of 42 parallel games on 10×20 began from challenging positions. We compared two round 1,500 models on the same','续训 300 轮时，10×20 的 42 路自玩有 4 路从险局起步。在同一批') }}
+        {{ trials.attempts_per_arm|number }} {{ t('continuations. Ordinary training reached mean height 18 or topped out','次续玩中，比较两份第 1500 轮模型。脱险前达到均高 18 或提前出局，常规训练有') }}
+        {{ counts.baseline1500[-1] }} {{ t('times before recovering. Recovery training did so','次，险局训练有') }} {{ counts.mixed1500[-1] }} {{ t('times.','次。') }}</p>
+      <a class="link" href="{{ release }}docs/recovery-training.md">{{ t('Training study (Chinese)','险局训练报告') }} {{ icon('up') }}</a>
+    </details>
+    <details>
+      <summary>{{ t('How the network chooses a move','模型如何选择落点') }}</summary>
+      <p>{{ t('A convolutional network and Transformer score the boards left by every legal straight drop. The policy maximizes lines cleared now plus 0.99 times the predicted future value. The released network has','卷积网络与 Transformer 评估每个直落候选留下的棋盘。当前消行数加上未来价值估计的 0.99 倍，就是这步的得分。模型选择最高分，共有') }}
+        {{ current.parameters|number }} {{ t('parameters.','个参数。') }}</p>
+      <a class="link" href="{{ release }}docs/technical-report.md">{{ t('Technical report (Chinese)','技术报告') }} {{ icon('up') }}</a>
+    </details>
+  </div>
+</section>
+<section class="resources" id="downloads">
+  <div class="wrap split">
+    <div><h2>{{ t('Downloads','下载') }}</h2>
+      <p>{{ t('Use the averaged weights for inference or verify the tables from the raw counts.','下载参数平均权重用于推理，或从原始计数复算表中成绩。') }}</p>
+      <a class="link" href="{{ release }}docs/reproduction.md">{{ t('Reproduction guide (Chinese)','复现指南') }} {{ icon('up') }}</a>
+    </div>
+    <div>
+      {% for key in [primary, current.parent_model] %}
+      <a class="row" download href="{{ root }}assets/{{ models.models[key].file }}"><span>{{ t('Round','第') }} {{ models.models[key].round }}{{ t(' weights',' 轮权重') }}<small>{{ models.models[key].file }}</small></span>{{ icon('download') }}</a>
+      {% endfor %}
+      <a class="row" href="{{ root }}results.json" download>{{ t('Recomputed results · JSON','复算结果 · JSON') }} {{ icon('download') }}</a>
+      <a class="row" href="{{ release }}models/index.json">{{ t('Model IDs and SHA-256 checksums','模型标识与 SHA-256 校验值') }} {{ icon('up') }}</a>
+      <a class="row" href="{{ release }}results/README.md">{{ t('Raw data and protocols','原始数据与协议') }} {{ icon('up') }}</a>
+      <a class="row" href="{{ repo }}/tree/v{{ version }}">{{ t('Source code','源码') }} · v{{ version }} {{ icon('up') }}</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

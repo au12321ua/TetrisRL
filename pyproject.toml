@@ -25,6 +25,11 @@ packages = ["tetrisrl"]
 dev = [
     "pytest>=9.2.0",
 ]
+site = [
+    "gymnasium>=1.4.0",
+    "jinja2>=3.1.6",
+    "numpy>=2.5.4",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

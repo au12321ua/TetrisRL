@@ -47,7 +47,13 @@ def display(data):
         lo, hi = lifetime["ci95"]
         print(f"{name:10} {lines['episodes']:5,}   {lines['lines_mean']:7,.0f} +/- {lines['lines_se']:5,.0f}"
               f"  {lines['lines_median']:8,.1f}   {lifetime['estimate']:13,.0f}   [{lo:,.0f}, {hi:,.0f}]")
-    print("10x20 networks use splitting. The tetr-ai mean comes from 250 complete games.")
+    print("\n10x20 mean lines per game (95% interval)")
+    for name, row in {"r1200": high["network"], **high["recovery"], "tetr-ai": high["tetr-ai_direct"]}.items():
+        lines = row["mean_lines"]
+        lo, hi = lines["ci95"]
+        print(f"{name:10} {lines['estimate']:15,.0f}   [{lo:,.0f}, {hi:,.0f}]")
+    print("Networks: splitting estimates × 0.4 (at most 20.4 lines left on the board).")
+    print("tetr-ai: recorded lines in 250 complete games. Ratios below compare lifetimes in pieces.")
     for name in ("r1500_over_r1200", "r1500_over_tetr-ai_direct"):
         ratio = high["lifetime_ratios"][name]
         lo, hi = ratio["ci95"]
