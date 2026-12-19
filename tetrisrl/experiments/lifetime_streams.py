@@ -9,6 +9,7 @@ import numpy as np
 SEED_VERSION = 1
 PIECES, SELECT = 0, 1
 P013_SHA256 = "c7baaf8d5aec8137415c6aec7edfc60d55ab1406fd44ccf2db1c69ecf8595677"
+PAPER_STREAM_KEY = "p025-e1-h20-v1"
 PAIRED_STREAM_KEY = "p020-four-snapshots-h20-v1"
 
 
@@ -35,10 +36,10 @@ class Streams:
 def make_streams(protocol, phase, group, repeat=0):
     policy = protocol["policy"]
     if "stream_key" in protocol:
-        if protocol["stream_key"] != PAIRED_STREAM_KEY:
+        if protocol["stream_key"] not in (PAIRED_STREAM_KEY, PAPER_STREAM_KEY):
             raise ValueError("unrecognized lifetime stream key")
-        # The three recovery checkpoints share external random numbers by group.
-        stream = {"process": PAIRED_STREAM_KEY, "phase": phase, "boundary": protocol["boundary"]}
+        # Each study shares external random numbers across arms within a group.
+        stream = {"process": protocol["stream_key"], "phase": phase, "boundary": protocol["boundary"]}
     else:
         # The original model's collection (including training starts) used the full policy.
         process = "p019-h20-network-v1" if policy["inference"] == "graph_fp32" else "h20-tetr-ai-v2"

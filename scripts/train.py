@@ -25,6 +25,8 @@ def parse_args(argv=None):
     run.add_argument("--smoke", action="store_true", help="train for two tiny rounds on the CPU using separate seeds")
     run.add_argument("--resume", type=Path, help="resume a full checkpoint, latest.json, or run.checkpoints directory")
     run.add_argument("--fork-from", type=Path, help="fork an ordinary full checkpoint into a new recovery run")
+    parser.add_argument("--restart", choices=("ordinary", "simple", "deep"),
+                        help="continuation protocol for --fork-from (default: deep)")
     parser.add_argument("--gate-starts", type=Path, help="override the bundled training-only NPZ for a fork")
     parser.add_argument("--gate-slots", type=int, help="number of recovery slots at height 20 (default: 4)")
     parser.add_argument("--gate-cap", type=int, help="maximum moves in a recovery segment (default: 256)")
@@ -37,6 +39,10 @@ def parse_args(argv=None):
     args = parser.parse_args(argv)
 
     try:
+        if args.restart and not args.fork_from:
+            raise ValueError("--restart requires --fork-from")
+        if args.restart == "ordinary" and any(x is not None for x in (args.gate_starts, args.gate_slots, args.gate_cap)):
+            raise ValueError("ordinary training does not use gate settings")
         if not args.fork_from and any(x is not None for x in (args.gate_starts, args.gate_slots, args.gate_cap)):
             raise ValueError("--gate-starts, --gate-slots and --gate-cap require --fork-from")
         if args.resume or args.fork_from:
@@ -47,15 +53,22 @@ def parse_args(argv=None):
                 if args.output_dir is None or args.output_dir.resolve() == Path(saved["output"]).parent:
                     raise ValueError("a fork requires a new --output-dir")
                 output = args.output_dir / "run.json"
-                recovery = json.loads((ROOT / "configs" / "p020.json").read_text(encoding="utf-8"))
-                starts = args.gate_starts or ROOT / recovery["gate_starts"]
-                if not args.gate_starts and sha256_file(starts) != recovery["gate_starts_sha256"]:
-                    raise ValueError("bundled gate starts SHA-256 mismatch")
-                extra = recovery["rounds"] - recovery["parent_round"]
-                training.update(gate_starts=str(starts.resolve()), rounds=saved["round"] + extra)
-                for key in ("gate_slots", "gate_cap"):
-                    override = getattr(args, key)
-                    training[key] = recovery[key] if override is None else override
+                filename = {"simple": "simple.json", "ordinary": "ordinary.json"}.get(args.restart, "p020.json")
+                recovery = json.loads((ROOT / "configs" / filename).read_text(encoding="utf-8"))
+                training["rounds"] = saved["round"] + recovery["rounds"] - recovery["parent_round"]
+                if args.restart != "ordinary":
+                    starts = args.gate_starts or ROOT / recovery["gate_starts"]
+                    if not args.gate_starts and sha256_file(starts) != recovery["gate_starts_sha256"]:
+                        raise ValueError("bundled gate starts SHA-256 mismatch")
+                    if args.gate_starts and args.restart:
+                        import numpy as np
+                        with np.load(starts, allow_pickle=False) as library:
+                            if ("restart_level" in library) != (args.restart == "simple"):
+                                raise ValueError("gate starts do not match --restart")
+                    training["gate_starts"] = str(starts.resolve())
+                    for key in ("gate_slots", "gate_cap"):
+                        override = getattr(args, key)
+                        training[key] = recovery[key] if override is None else override
                 if (args.rounds if args.rounds is not None else training["rounds"]) <= saved["round"]:
                     raise ValueError("a fork must advance beyond the parent round")
             else:
@@ -70,7 +83,7 @@ def parse_args(argv=None):
             name = "p013-smoke" if args.smoke else "p013"
             config = args.config or ROOT / "configs" / f"{name}.json"
             document = json.loads(config.read_text(encoding="utf-8"))
-            if "gate_starts" in document:
+            if "parent_round" in document or "gate_starts" in document:
                 raise ValueError("use --fork-from with the full parent checkpoint to start recovery training")
             settings = FVIConfig(**document["training"])
             game = GameConfig(**document["game"])

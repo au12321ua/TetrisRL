@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from tetrisrl.experiments.io import write_json
 from tetrisrl.experiments.lifetime_branches import run_excursions
 from tetrisrl.experiments.lifetime_library import BOUNDARY, HEIGHT, WIDTH, EntryLibrary
-from tetrisrl.experiments.lifetime_streams import PAIRED_STREAM_KEY, P013_SHA256, make_streams
+from tetrisrl.experiments.lifetime_streams import PAPER_STREAM_KEY, PAIRED_STREAM_KEY, P013_SHA256, make_streams
 from tetrisrl.experiments.seeds import check_learning_seeds
 from tetrisrl.game.rules import PROJECT_RULES
 from tetrisrl.release import ROOT, TETRAI, frozen_checkpoint
@@ -48,7 +48,10 @@ def validate(config):
     if policy.get("inference") == "graph_fp32":
         if (policy.get("height_bonus"), policy.get("gamma")) != (0.0, 0.99):
             raise ValueError("the archived policies use gamma 0.99 and zero height bonus")
-        if "stream_key" in config:
+        if config.get("stream_key") == PAPER_STREAM_KEY:
+            if not any(config == read_json(ROOT / "results" / "paper" / f"{arm}.json") for arm in "ABC"):
+                raise ValueError("expected an archived paper protocol")
+        elif "stream_key" in config:
             folder = ROOT / "results" / "h20-lifetime"
             if config["stream_key"] != PAIRED_STREAM_KEY or not any(
                 config == read_json(folder / f"r{rnd}.json") for rnd in (1300, 1400, 1500)

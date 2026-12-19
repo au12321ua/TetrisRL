@@ -330,7 +330,7 @@ def _train_fvi(settings, config, output, *, device, on_round, resume, fork_from,
             from tetrisrl.learning.fvi.gate_metrics import gate_metrics
             blocks = [b for b in buffer if b["x"].shape[-1] == 20]
             height_stats["20"]["gate_metrics"] = gate_metrics(
-                network, blocks, x[20], batches[20], batch_targets[20])
+                network, blocks, x[20], batches[20], batch_targets[20], levels=tuple(resident.groups[20].gate.rows))
         target_mean = float(targets.mean())
         target_std = float(targets.std()) if len(targets) > 1 else 1.0
         audit = None

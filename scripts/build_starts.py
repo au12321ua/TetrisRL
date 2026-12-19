@@ -152,12 +152,19 @@ def split_starts(step, pool, streams, *, count=TARGET_STARTS, cap=ATTEMPT_CAP, b
     return arrays, stages
 
 
-def build_starts(collection, model, output):
+def build_starts(collection, model, output, *, simple=False):
     if output.suffix != ".npz":
         raise ValueError("训练起盘输出文件需使用 .npz 后缀")
     output.parent.mkdir(parents=True, exist_ok=True)
     with run_lock(output, "starts"):
         pool, source = load_collection(collection)
+        if simple:
+            arrays = dict(purpose=PURPOSE, collection_seed=np.int64(COLLECTION_SEED), restart_level=np.int64(8),
+                          rows_8=pool.rows, roots_8=pool.roots.astype(np.int64))
+            atomic_write(output, lambda stream: np.savez_compressed(stream, **arrays))
+            write_json(output.with_suffix(".json"), {"source": source, "pool": _pool_summary(pool),
+                                                     "sha256": file_sha256(output)})
+            return
         stream_key = configuration_key({"purpose": PURPOSE, "phase": "branch", "policy": source["policy"],
                                         "boundary": BOUNDARY, "gates": GATES})
         streams = Streams(BRANCH_SEED, stream_key)
@@ -178,10 +185,13 @@ def build_starts(collection, model, output):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--collection", required=True, type=Path, help="训练采集目录")
-    parser.add_argument("--model", required=True, type=Path, help="P-013 seed101 第 1200 轮参数平均快照")
+    parser.add_argument("--simple", action="store_true", help="仅保留自然上穿均高 8 的活盘")
+    parser.add_argument("--model", type=Path, help="P-013 seed101 第 1200 轮参数平均快照")
     parser.add_argument("--output", required=True, type=Path, help="训练起盘 NPZ 路径")
     args = parser.parse_args()
-    build_starts(args.collection, args.model, args.output)
+    if not args.simple and args.model is None:
+        parser.error("--model is required unless --simple is selected")
+    build_starts(args.collection, args.model, args.output, simple=args.simple)
 
 
 if __name__ == "__main__":

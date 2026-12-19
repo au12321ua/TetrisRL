@@ -47,13 +47,21 @@ class GateStarts:
         with np.load(BytesIO(contents), allow_pickle=False) as library:
             metadata = {"purpose": GATE_PURPOSE, "collection_seed": GATE_COLLECTION_SEED,
                         "branch_seed": GATE_BRANCH_SEED}
+            simple = "restart_level" in library
+            if simple:
+                if "branch_seed" in library:
+                    raise ValueError("ambiguous gate starts library")
+                del metadata["branch_seed"]
+                metadata["restart_level"] = 8
+            levels = (8,) if simple else GATE_LEVELS
+            upper = 9 if simple else 18
             for key, expected in metadata.items():
                 if key not in library:
                     raise ValueError(f"gate starts missing {key}")
                 value = library[key]
                 if value.ndim != 0 or type(value.item()) is not type(expected) or value.item() != expected:
                     raise ValueError(f"gate starts invalid {key}")
-            for level in GATE_LEVELS:
+            for level in levels:
                 if f"rows_{level}" not in library or f"roots_{level}" not in library:
                     raise ValueError(f"gate starts missing rows or roots at level {level}")
                 rows, roots = library[f"rows_{level}"], library[f"roots_{level}"]
@@ -63,12 +71,12 @@ class GateStarts:
                     raise ValueError(f"invalid gate starts at level {level}")
                 for board in rows.tolist():
                     total = config.width * config.height - sum(column_tops(board, config.width))
-                    if not level * config.width <= total < 18 * config.width:
-                        raise ValueError(f"gate starts average height outside [{level}, 18)")
+                    if not level * config.width <= total < upper * config.width:
+                        raise ValueError(f"gate starts average height outside [{level}, {upper})")
                 self.rows[level], self.roots[level] = rows, roots
         self.rng = np.random.default_rng(GATE_DRAW_SEED)
         self.started = 0
-        self.pending_starts = dict.fromkeys(map(str, GATE_LEVELS), 0)
+        self.pending_starts = dict.fromkeys(map(str, levels), 0)
         if state is not None:
             self.started = state["started"]
             if type(self.started) is not int or not slots <= self.started <= len(GATE_GAME_SEEDS):
@@ -79,7 +87,9 @@ class GateStarts:
     def spawn(self):
         if self.started >= len(GATE_GAME_SEEDS):
             raise RuntimeError("gate rollout seeds exhausted")
-        level = (12, 14, 14, 16)[int(self.rng.integers(4))]
+        # Both protocols consume a layer draw before the board draw.
+        draw = int(self.rng.integers(4))
+        level = 8 if 8 in self.rows else (12, 14, 14, 16)[draw]
         index = int(self.rng.integers(len(self.rows[level])))
         seed = GATE_GAME_SEEDS[self.started]
         self.started += 1

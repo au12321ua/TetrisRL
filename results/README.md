@@ -1,5 +1,7 @@
 # 评估与训练数据
 
+[论文实验与命令](paper/README.md)涵盖第 1500 轮常规续训 A、简单重启 B 和深度重启 C。运行 `python scripts/recompute_paper.py` 可单独复算这组比较。以下为原版基准。
+
 在仓库根目录运行 `python scripts/recompute.py`，可以从逐局记录和采样计数复算[首页](../README.zh-CN.md)的表格、寿命倍率和同轮险局对照。只需 Python 和 NumPy，无需模型文件、PyTorch 或 GPU。加 `--json` 可查看各关概率、重抽区间、入口来源和训练采集量。
 
 | 想核对的结果 | 数据 | 统计单位 |

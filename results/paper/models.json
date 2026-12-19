@@ -1,0 +1,12 @@
+{
+  "models": {
+    "A": "p013-s101-r1500-avg",
+    "B": "p025-s101-r1500-avg",
+    "C": "p020-s101-r1500-avg"
+  },
+  "snapshots": {
+    "A": "f9f18862004646831c0839d672b2a04ef17a9d9a757b65c295d677045b30499b",
+    "B": "eaefc817ad53ea19030024da69b3dd77cebf4c29bff8212ce7a7311122e61c9b",
+    "C": "5f09ca4b79f27fa89b1bc3addc82889f20234d748f2964286d9efd80d63d9340"
+  }
+}

@@ -117,11 +117,17 @@
   <div class="wrap split">
     <div><h2>{{ t('Downloads','下载') }}</h2>
       <p>{{ t('Use the averaged weights for inference or verify the tables from the raw counts.','下载参数平均权重用于推理，或从原始计数复算表中成绩。') }}</p>
+      <h3>{{ t('Preprint · Three ways to train','论文实验 · 三种续训方式') }}</h3>
+      <p>{{ t('All three policies started at round 1,200. After 300 more rounds, estimated mean lifetime on 10×20 was','三份模型都从第 1200 轮续训 300 轮。高 20 的估计平均寿命，简单重启是常规续训的') }}
+        <strong>{{ '%.2f'|format(paper.h20['B/A'].estimate) }}{{ t('×',' 倍') }}</strong>{{ t(' as long with simple restarts as with ordinary training. The deep-to-simple ratio was ','，深度重启是简单重启的 ') }}
+        <strong>{{ '%.2f'|format(paper.h20['C/B'].estimate) }}{{ t('×',' 倍') }}</strong>{{ t('.','。') }}</p>
       <a class="link" href="{{ release }}docs/reproduction.md">{{ t('Reproduction guide (Chinese)','复现指南') }} {{ icon('up') }}</a>
     </div>
     <div>
-      {% for key in [primary, current.parent_model] %}
-      <a class="row" download href="{{ root }}assets/{{ models.models[key].file }}"><span>{{ t('Round','第') }} {{ models.models[key].round }}{{ t(' weights',' 轮权重') }}<small>{{ models.models[key].file }}</small></span>{{ icon('download') }}</a>
+      <a class="row" href="{{ release }}results/paper/README.md">{{ t('Preprint data and reproduction guide','论文数据与复现指南') }} {{ icon('up') }}</a>
+      {% for key in [primary, 'p025-s101-r1500-avg', 'p013-s101-r1500-avg', current.parent_model] %}
+      {% set labels = [t('C · Deep restarts','C · 深度重启'), t('B · Simple restarts','B · 简单重启'), t('A · Ordinary training','A · 常规续训'), t('Parent','父模型')] %}
+      <a class="row" download href="{{ root }}assets/{{ models.models[key].file }}"><span>{{ labels[loop.index0] }} · {{ t('Round','第') }} {{ models.models[key].round }}{{ t(' weights',' 轮权重') }}<small>{{ models.models[key].file }}</small></span>{{ icon('download') }}</a>
       {% endfor %}
       <a class="row" href="{{ root }}results.json" download>{{ t('Recomputed results · JSON','复算结果 · JSON') }} {{ icon('download') }}</a>
       <a class="row" href="{{ release }}models/index.json">{{ t('Model IDs and SHA-256 checksums','模型标识与 SHA-256 校验值') }} {{ icon('up') }}</a>

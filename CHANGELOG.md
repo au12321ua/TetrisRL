@@ -1,5 +1,15 @@
 # TetrisRL
 
+## v0.3.0 · Preprint models and reproducibility
+
+The [preprint](https://doi.org/10.5281/zenodo.25405006) compares three policies at round 1,500. This release adds the ordinary (A) and simple-restart (B) weights. The deep-restart model (C) remains the default, with unchanged weights. The earlier benchmark and its seeds remain available.
+
+- Run `python scripts/recompute_paper.py` with NumPy to check the lifetime ratios, handoff risks, paired 10×10 games and training coverage.
+- Use `--restart ordinary`, `--restart simple` or `--restart deep` with `scripts/train.py --fork-from`. Both training pools are included. Inference weights alone cannot resume training.
+- [Reproduction guide](results/paper/README.md) with CUDA commands for complete games, lifetime estimation and paired handoffs.
+
+新增常规续训 A、简单重启 B 两份权重，保留原默认深度重启 C。新增简单重启训练库、三组评估计数及接手盘面。使用同一父断点即可运行三种续训方式。论文与旧版基准使用不同评估随机流，保留两套结果。
+
 ## v0.2.0 · Recovery training and long-game evaluation
 
 The new default model, `p020-s101-r1500-avg`, continues the original model for 300 rounds. Four of the 42 parallel 10×20 games repeatedly start from difficult positions. The model still sees only the current piece and the visible board.

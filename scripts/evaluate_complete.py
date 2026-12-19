@@ -97,18 +97,24 @@ def play(place, seeds, folder, identity, *, block=16384, on_block=None):
 def main(argv=None):
     spec, protocol_id = read_protocol()
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--round", choices=tuple(spec["snapshots"]), required=True)
+    target = parser.add_mutually_exclusive_group(required=True)
+    target.add_argument("--round", choices=tuple(spec["snapshots"]))
+    target.add_argument("--paper", choices=list("ABC"), help="use the preprint's 128 seeds and round-1500 policy")
     parser.add_argument("--model", type=Path, help="path to the exact registered snapshot if not bundled")
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--output", type=Path, help="directory to create or resume")
     mode.add_argument("--verify-prefix", action="store_true", help="check the first 64 moves of all 128 games")
     args = parser.parse_args(argv)
+    if args.paper:
+        raw = (ROOT / "results" / "paper" / f"h10-{args.paper}.json").read_bytes()
+        spec, protocol_id = json.loads(raw), sha256(raw).hexdigest()
+        args.round = "1500"
     digest = spec["snapshots"][args.round]
     try:
         model = frozen_checkpoint(digest, args.model)
         step = FrozenBoardStepper(model, expected_sha256=digest)
         if args.verify_prefix:
-            prefix = json.loads((DATA / "prefix.json").read_bytes())
+            prefix = spec["prefix"] if args.paper else json.loads((DATA / "prefix.json").read_bytes())
             actual = opening_digest(step.place, spec["seeds"], prefix["moves"])
             if actual != prefix["sha256"][args.round]:
                 raise ValueError(f"opening trace differs from archived games: {actual}")

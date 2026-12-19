@@ -25,7 +25,7 @@ def test_model_index_identifies_published_files():
         assert (ROOT / entry["recovery_protocol"]).is_file()
 
 
-@pytest.mark.parametrize("name", ["p013-s101-r1200-avg", "p020-s101-r1500-avg"])
+@pytest.mark.parametrize("name", list(json.loads((ROOT / "models/index.json").read_bytes())["models"]))
 def test_snapshot_matches_the_documented_network(name):
     index = json.loads((ROOT / "models/index.json").read_text())
     entry = index["models"][name]

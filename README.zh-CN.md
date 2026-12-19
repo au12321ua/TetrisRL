@@ -6,6 +6,20 @@
 
 我们用自我对局训练神经网络，让它专门练习堆高后如何脱险。你可以[逐步回放一段险局](https://au12321ua.github.io/TetrisRL/zh/#replay)、[观看双方对局](#观看对局)、[下载模型](models/p020-s101-r1500-avg.pt)，也可以[复算成绩](#复算成绩与训练模型)。
 
+## 论文实验 · 第 1500 轮的三种续训方式
+
+三份模型都从第 1200 轮的同一断点继续训练 300 轮。点击模型名下载权重。
+
+| 模型 | 高 20 的训练起点 | 10×20 估计平均寿命，亿块（95% 区间） |
+|---|---|---:|
+| [A · 常规续训](models/p013-s101-r1500-avg.pt) | 42 路常规自玩 | 2.21（1.83～2.66） |
+| [B · 简单重启](models/p025-s101-r1500-avg.pt) | 其中 4 路从均高首次上穿 8 的盘面开始 | 30.04（24.33～37.08） |
+| [C · 深度重启](models/p020-s101-r1500-avg.pt) | 其中 4 路从均高 12、14、16 的盘面开始 | 47.51（38.88～58.05） |
+
+B 的估计寿命是 A 的 **13.61 倍**，C 是 B 的 **1.58 倍**。让 B 和 C 接手来自 A、C 的相同均高 12 入口，按两种来源的风险比取几何平均，C 在脱险前出局的风险比 B 低 **60.7%**。结果限于一个训练种子。C 仍是默认模型，论文用了独立的评估随机流，因此与本页开头的基准估计略有不同。
+
+用 `python scripts/recompute_paper.py` 从计数复算，或用 `uv run --locked scripts/play.py --policy p025-s101-r1500-avg --device cpu` 观看 B。[论文数据、训练与评估命令](results/paper/README.md#中文说明)
+
 ## 游戏规则
 
 - 棋盘宽 10 列。这里展示可见高度为 10 行和 20 行的成绩。顶线上方另有 4 行隐藏空间，供新方块出生。
@@ -15,7 +29,7 @@
 
 例如，方块锁定时最高一格超出顶线一行，消一行就能把它拉回棋盘，继续游戏。如果超出两行，只消一行仍会出局，这一行也计入成绩。
 
-## 模型与成绩
+## 原版基准与默认模型
 
 我们用一个结合卷积和 Transformer 的小型价值网络，评估当前块每种落法留下的棋盘。模型把当步消行数和未来消行的折扣估值相加，选择得分最高的落点。
 
@@ -35,7 +49,7 @@
 
 新模型的估计平均寿命是原模型的 **19.22 倍**（95% 区间 14.53～25.43），是 tetr-ai 直接长测均值的 **6.53 倍**（4.87～8.75）。主要改善在于棋盘堆高后更常脱险。两份模型来自同一个训练种子，区间只反映评估抽样误差。
 
-**模型下载。** 默认使用[第 1500 轮权重](models/p020-s101-r1500-avg.pt)。仓内也保留了[第 1200 轮权重](models/p013-s101-r1200-avg.pt)，用 `--policy p013-s101-r1200-avg` 即可指定。两份都是参数平均快照。[模型标识和 SHA-256 校验值](models/index.json) · [v0.2.0 更新说明](CHANGELOG.md)
+**模型下载。** 默认使用[第 1500 轮权重](models/p020-s101-r1500-avg.pt)。仓内也保留了[第 1200 轮权重](models/p013-s101-r1200-avg.pt)，用 `--policy p013-s101-r1200-avg` 即可指定。两份都是参数平均快照。[模型标识和 SHA-256 校验值](models/index.json) · [v0.3.0 更新说明](CHANGELOG.md)
 
 想了解模型是怎么练出来的，可以从这三篇文章读起。
 
@@ -77,7 +91,7 @@ uv run --locked scripts/train.py --fork-from out/base/run.checkpoints --output-d
 
 **论文预印本** · Xingyao Huang (2026). [Learning to Recover in Tetris via Rare-Event Sampling](https://zenodo.org/records/25405006). Zenodo · CC BY 4.0
 
-论文比较常规续训、简单重启和深度重启。上文的 19.22 倍比较的是第 1500 轮和第 1200 轮。仓库中的复算脚本覆盖本页的结果，未覆盖论文的全部实验。
+论文比较常规续训、简单重启和深度重启。上文的 19.22 倍比较的是第 1500 轮和第 1200 轮。[复算指南](results/paper/README.md)列出了归档范围和限制。
 
 ```bibtex
 @misc{huang2026recover,
@@ -98,7 +112,7 @@ uv run --locked scripts/train.py --fork-from out/base/run.checkpoints --output-d
   title   = {TetrisRL: a self-play value network for straight-drop Tetris},
   year    = {2026},
   url     = {https://github.com/au12321ua/TetrisRL},
-  version = {0.2.0}
+  version = {0.3.0}
 }
 ```
 

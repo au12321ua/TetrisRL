@@ -6,6 +6,20 @@ On a **10×20 board with uniform IID pieces, no preview, no hold and straight dr
 
 We trained a neural network through self-play and gave it extra practice recovering from high stacks. You can [replay a recovery step by step](https://au12321ua.github.io/TetrisRL/#replay), [watch both players](#watch-a-game), [download the model](models/p020-s101-r1500-avg.pt) or [recompute the results](#check-the-results-and-train-a-model).
 
+## Preprint experiments at round 1,500
+
+All three policies continued from the same round-1,200 checkpoint for 300 rounds. Select a model to download its weights.
+
+| Model | Practice on 10×20 boards | Estimated mean lifetime in millions of pieces (95% CI) |
+|---|---|---:|
+| [A · Ordinary training](models/p013-s101-r1500-avg.pt) | 42 ordinary games | 221 (183–266) |
+| [B · Simple restarts](models/p025-s101-r1500-avg.pt) | 4 of 42 games restart at first crossings of mean height 8 | 3,004 (2,433–3,708) |
+| [C · Deep restarts](models/p020-s101-r1500-avg.pt) | 4 of 42 games restart at heights 12, 14 or 16 | 4,751 (3,888–5,805) |
+
+Estimated lifetime rose **13.61×** from A to B and **1.58×** from B to C. When B and C took over the same positions at mean height 12, C had **60.7%** lower risk of losing before recovery, based on the geometric mean of risk ratios across A and C sources. These results cover one training seed. C remains the default. Independent evaluation streams explain why its preprint estimate differs from the benchmark above.
+
+Run `python scripts/recompute_paper.py` to check the counts or `uv run --locked scripts/play.py --policy p025-s101-r1500-avg --device cpu` to watch B. [Data, training and evaluation commands](results/paper/README.md)
+
 ## Game rules
 
 - The board is 10 columns wide. We report results for 10 and 20 visible rows. Four hidden rows above the board give new pieces room to spawn.
@@ -15,7 +29,7 @@ We trained a neural network through self-play and gave it extra practice recover
 
 For example, if the highest cell is one row above the board, clearing one line brings it back into play. If it is two rows above, the same clear earns one line and the game ends.
 
-## Models and results
+## Original benchmark and default model
 
 A small network combines convolutions and a Transformer to estimate the value of the board after each possible straight drop. It scores a move by adding the lines it clears now to the discounted value of future clears. The model picks the highest-scoring move.
 
@@ -35,7 +49,7 @@ Both models have 79,345 parameters. We trained the first for 1,200 rounds across
 
 The newer model’s estimated mean lifetime was **19.22 times** the original model’s (95% CI 14.53–25.43) and **6.53 times** the heuristic’s direct mean (4.87–8.75). It recovered more often once the stack was high. These intervals describe evaluation uncertainty for the models we tested. We used one training seed.
 
-**Weights.** The [round 1,500 model](models/p020-s101-r1500-avg.pt) runs by default. The [round 1,200 model](models/p013-s101-r1200-avg.pt) remains available with `--policy p013-s101-r1200-avg`. Both files contain averaged parameters. [Model IDs and SHA-256 checksums](models/index.json) · [v0.2.0 changes](CHANGELOG.md)
+**Weights.** The [round 1,500 model](models/p020-s101-r1500-avg.pt) runs by default. The [round 1,200 model](models/p013-s101-r1200-avg.pt) remains available with `--policy p013-s101-r1200-avg`. Both files contain averaged parameters. [Model IDs and SHA-256 checksums](models/index.json) · [v0.3.0 changes](CHANGELOG.md)
 
 Three articles in Chinese tell the story behind these results.
 
@@ -77,7 +91,7 @@ Thanks to misakamm for [tetr-ai V2.0](https://github.com/misakamm/tetr-ai). Our 
 
 **Preprint** · Xingyao Huang (2026). [Learning to Recover in Tetris via Rare-Event Sampling](https://zenodo.org/records/25405006). Zenodo · CC BY 4.0
 
-The paper compares ordinary training, simple restarts and deep restarts. The 19.22× figure above compares rounds 1,500 and 1,200. The repository’s recomputation scripts cover the results on this page and do not reproduce every experiment in the paper.
+The paper compares ordinary training, simple restarts and deep restarts. The 19.22× figure above compares rounds 1,500 and 1,200. See the [reproduction guide](results/paper/README.md) for archive coverage and limitations.
 
 ```bibtex
 @misc{huang2026recover,
@@ -98,7 +112,7 @@ The paper compares ordinary training, simple restarts and deep restarts. The 19.
   title   = {TetrisRL: a self-play value network for straight-drop Tetris},
   year    = {2026},
   url     = {https://github.com/au12321ua/TetrisRL},
-  version = {0.2.0}
+  version = {0.3.0}
 }
 ```
 

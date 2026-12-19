@@ -1,0 +1,78 @@
+{
+  "rounds": 300,
+  "updates": 150000,
+  "transitions": 9676800,
+  "seconds": 9606.353451695002,
+  "round_end_seconds": 9594.518811503018,
+  "special": 153600,
+  "starts": {
+    "8": 46180
+  },
+  "ends": {
+    "terminated": 1,
+    "recovered": 46175,
+    "capped": 0
+  },
+  "draws": {
+    "0": 46886012,
+    "8": 4113988
+  },
+  "bands": {
+    "0-8": {
+      "collected_live": 1504216,
+      "special_live": 46175,
+      "draws": 48076675,
+      "special_draws": 1231051,
+      "first": 0.013972930600956526,
+      "last": 0.014321396387854455
+    },
+    "8-10": {
+      "collected_live": 89923,
+      "special_live": 89010,
+      "draws": 2407657,
+      "special_draws": 2378387,
+      "first": 0.052416447200212234,
+      "last": 0.04329841215546648
+    },
+    "10-12": {
+      "collected_live": 15909,
+      "special_live": 15715,
+      "draws": 437526,
+      "special_draws": 428933,
+      "first": 0.07178814267500731,
+      "last": 0.05806554309689829
+    },
+    "12-14": {
+      "collected_live": 2243,
+      "special_live": 2195,
+      "draws": 62782,
+      "special_draws": 60392,
+      "first": 0.17688547860353926,
+      "last": 0.10314371896051354
+    },
+    "14-16": {
+      "collected_live": 446,
+      "special_live": 442,
+      "draws": 13386,
+      "special_draws": 13251,
+      "first": 0.345832703783959,
+      "last": 0.17782365251563093
+    },
+    "16-18": {
+      "collected_live": 62,
+      "special_live": 62,
+      "draws": 1974,
+      "special_draws": 1974,
+      "first": 0.30023280724462126,
+      "last": 0.3137628288602836
+    },
+    "18+": {
+      "collected_live": 0,
+      "special_live": 0,
+      "draws": 0,
+      "special_draws": 0,
+      "first": null,
+      "last": null
+    }
+  }
+}

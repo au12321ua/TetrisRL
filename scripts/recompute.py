@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from scripts.recompute_lifetime import recompute as lifetime_results
+from scripts.recompute_paper import recompute as paper_results
 from scripts.recompute_recovery import continuations, training
 from scripts.recompute_results import complete_games
 
@@ -31,7 +32,7 @@ def recompute(directory):
         if sha != spec["policy"]["sha256"] or sha != paired["p013" if first else "mixed" + rnd]:
             raise ValueError(f"evaluation protocols identify different models at round {rnd}")
 
-    return {"h10": complete_games(short), "h20": lifetime_results(long),
+    return {"paper": paper_results(directory / "paper"), "h10": complete_games(short), "h20": lifetime_results(long),
             "continuations": continuations(recovery), "training": training(directory / "training")}
 
 
@@ -65,6 +66,15 @@ def display(data):
     print(f"Round 1500, fixed entries: {counts['baseline1500'][2]} vs {counts['mixed1500'][2]} reached height 18"
           f" in {trials['attempts_per_arm']:,} continuations per arm (reduction {effect['estimate']:.1%},"
           f" 95% CI {lo:.1%} to {hi:.1%}).")
+
+    paper = data["paper"]
+    print("\nPreprint · round 1500, independent evaluation")
+    for name in ("B/A", "C/B", "C/A"):
+        ratio = paper["h20"][name]
+        lo, hi = ratio["ci95"]
+        print(f"Lifetime {name}: {ratio['estimate']:.2f}x (95% CI {lo:.2f} to {hi:.2f})")
+    reduction = paper["handoff"]["reduction_pct"]
+    print(f"Loss risk reduction for C vs B on A and C crossings: {reduction['estimate']:.1f}%")
 
 
 def main():

@@ -98,12 +98,16 @@ def test_metrics_against_scalar_random_draws_with_legacy_chunks():
                 assert stats["pre_update_rmse"] is None
 
 
-def test_training_from_ordinary_checkpoint_then_resume(tmp_path, monkeypatch):
+@pytest.mark.parametrize("simple", [False, True])
+def test_training_from_ordinary_checkpoint_then_resume(tmp_path, monkeypatch, simple):
     # 七块全落点排序核验另有专测，这里只检查真实训练和恢复。
     monkeypatch.setattr("tetrisrl.learning.fvi.trainer.audit_tetrai_targets", lambda *args, **kwargs: None)
     torch.set_num_threads(1)
     pool = tmp_path / "starts.npz"
-    training_pool(pool)
+    if simple:
+        pool = Path(__file__).resolve().parents[1] / "results/paper/starts.npz"
+    else:
+        training_pool(pool)
     cfg = setup()
     game = GameConfig(rules=PROJECT_RULES)
     parent = tmp_path / "parent.json"
@@ -112,7 +116,7 @@ def test_training_from_ordinary_checkpoint_then_resume(tmp_path, monkeypatch):
     before = load_checkpoint(checkpoint)
     full, split = tmp_path / "full.json", tmp_path / "split.json"
     args, mixed, config, output = parse_args(["--fork-from", str(checkpoint), "--output-dir", str(full.parent / "child"),
-        "--gate-starts", str(pool), "--gate-slots", "4", "--gate-cap", "3", "--rounds", "4"])
+        *(["--restart", "simple"] if simple else ["--gate-starts", str(pool)]), "--gate-slots", "4", "--gate-cap", "3", "--rounds", "4"])
     assert config == game and str(args.fork_from) == before["checkpoint"]["path"]
     train_fvi(mixed, game, full, device="cpu", fork_from=checkpoint)
     train_fvi(replace(mixed, rounds=2), game, split, device="cpu", fork_from=checkpoint)
@@ -131,6 +135,8 @@ def test_training_from_ordinary_checkpoint_then_resume(tmp_path, monkeypatch):
         assert r["batch_size"] == 24 and r["transitions"] == 60
         h20 = r["heights"]["20"]
         assert h20["gate_starts"]["steps"] == 20
+        if simple:
+            assert set(h20["gate_metrics"]["draws_by_start"]) == {"0", "8"}
         assert sum(h20["gate_metrics"]["draws_by_start"].values()) == 24
         assert h20["gate_metrics"]["replay_special"] == min(r["round"] - 1, 3) * 20
         assert "gate_starts" not in r["heights"]["10"]

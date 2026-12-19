@@ -110,7 +110,7 @@ def build(output):
     build_pieces(env, assets)
     env.filters["number"] = lambda n: f"{n:,.0f}"
     env.globals.update(base_url=BASE, repo=REPO, release=f"{REPO}/blob/v{version}/", version=version, models=models,
-                       current=current, replay=recovery_replay(), high=high, table=table, low=data["h10"]["summary"],
+                       current=current, paper=data["paper"], replay=recovery_replay(), high=high, table=table, low=data["h10"]["summary"],
                        trials=data["continuations"], ratio=high["lifetime_ratios"]["r1500_over_tetr-ai_direct"])
     sitemap = ET.Element("urlset", xmlns="http://www.sitemaps.org/schemas/sitemap/0.9")
     for lang, prefix in ROUTES.items():

@@ -58,6 +58,10 @@ def test_bilingual_pages(tmp_path):
         static = "".join(page.static)
         for term in ("IID", "10×20", "tetr-ai", "6.53", "1,817,439,800", "278,427,021"):
             assert term in static
+        if directory in (tmp_path, tmp_path / "zh"):
+            assert "13.61" in static and "1.58" in static
+            for entry in json.loads((ROOT / "models/index.json").read_bytes())["models"].values():
+                assert any(link.endswith(entry["file"]) for link in page.links)
         for link in page.links:
             url = urlsplit(link)
             if url.scheme:

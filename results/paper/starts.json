@@ -1,0 +1,50 @@
+{
+  "source": {
+    "version": "927769f71df13587ce05a6598fdfae858ed798080af9cf6686f1ffc1c75eddab",
+    "protocol_sha256": "dff07df71572c7b3551506e2600b18c033c4806c74da7fb3ebd66df03e6c63a9",
+    "sqlite_sha256": "d9dee545df4db212a5d6ca41c8f00ab76b4303660ed493d26008ce966bd83cfe",
+    "policy": {
+      "name": "P-013 seed101 average-001200",
+      "sha256": "c7baaf8d5aec8137415c6aec7edfc60d55ab1406fd44ccf2db1c69ecf8595677",
+      "inference": "graph_fp32",
+      "height_bonus": 0.0,
+      "gamma": 0.99
+    },
+    "groups": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+    ],
+    "roots_per_group": 128,
+    "entries": 611,
+    "discarded_terminals": 0,
+    "discarded_invalid_boards": 0
+  },
+  "pool": {
+    "starts": 611,
+    "unique_boards": 611,
+    "unique_roots": 277,
+    "mean_height": {
+      "min": 8.0,
+      "max": 8.7,
+      "mean": 8.143698854337151
+    }
+  },
+  "sha256": "e41138560f600ded1c0e295df5acc36b58a5d56d876f8575ac7f7f9ffb98b177",
+  "parent": "eb7299d57fd2f981bdc83561e691811780102febb601e4cdda1114715a84e417",
+  "acquisition_steps": 6069010,
+  "acquisition_seconds": 643.7630275410047
+}

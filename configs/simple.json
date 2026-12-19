@@ -1,0 +1,9 @@
+{
+  "parent_config": "configs/p013.json",
+  "parent_round": 1200,
+  "rounds": 1500,
+  "gate_starts": "results/paper/starts.npz",
+  "gate_starts_sha256": "e41138560f600ded1c0e295df5acc36b58a5d56d876f8575ac7f7f9ffb98b177",
+  "gate_slots": 4,
+  "gate_cap": 256
+}

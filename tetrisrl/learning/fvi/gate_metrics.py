@@ -17,7 +17,7 @@ def _bands(rows):
 
 
 @torch.inference_mode()
-def gate_metrics(network, blocks, x, indices, targets):
+def gate_metrics(network, blocks, x, indices, targets, *, levels=GATE_LEVELS):
     """逐次抽样计数（含重复），目标取实际用于这次更新的七块期望。单位为消行数。"""
     # 分叉前的普通回放块没有来源字段。新块一律沿用原分组顺序。
     source = torch.cat([b["x_start_source"] if "x_start_source" in b
@@ -39,7 +39,7 @@ def gate_metrics(network, blocks, x, indices, targets):
     return {
         "replay_steps": len(source),
         "replay_special": int(torch.count_nonzero(source)),
-        "draws_by_start": {str(h): int((draws == h).sum()) for h in (0, *GATE_LEVELS)},
+        "draws_by_start": {str(h): int((draws == h).sum()) for h in (0, *levels)},
         "bands": {key: {
             "collected_live": int((collected == i).sum()),
             "special_live": int(((collected == i) & special).sum()),

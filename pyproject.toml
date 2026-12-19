@@ -1,6 +1,6 @@
 [project]
 name = "tetrisrl"
-version = "0.2.0"
+version = "0.3.0"
 description = "Self-play value networks for straight-drop Tetris, with recovery training and long-game evaluation"
 readme = "README.md"
 license = "MIT"

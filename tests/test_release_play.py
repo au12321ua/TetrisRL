@@ -31,7 +31,7 @@ def trajectories(games, policies, limit):
     return frames
 
 
-@pytest.mark.parametrize("name", [P013, P020])
+@pytest.mark.parametrize("name", list(_release_policies.model_index()["models"]))
 def test_watch_and_batched_evaluation_agree(name):
     config = _release_policies.release_config(10, 21)
     seeds = (900100, 900101)

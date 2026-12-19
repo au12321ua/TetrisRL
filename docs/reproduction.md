@@ -1,5 +1,7 @@
 # 安装、训练和复现
 
+[论文实验与命令](../results/paper/README.md)涵盖第 1500 轮常规续训 A、简单重启 B 和深度重启 C。运行 `python scripts/recompute_paper.py` 可单独复算这组比较。以下为原版基准。
+
 以下命令从克隆后的仓库根目录运行。模型、配置和归档数据按仓库相对路径读取。只想核对结果时，先看[复算入口](../results/README.md)。[首版技术报告](technical-report.md)介绍基础训练，[险局训练](recovery-training.md)讲解续训方案的由来，[长局寿命估计](h20-lifetime.md)给出测量方法和算例。
 
 ## 先选运行环境
@@ -33,7 +35,7 @@ uv run --locked scripts/play.py --policy p013-s101-r1200-avg --height 20
 uv run --locked scripts/evaluate.py --policy both --preset quick --output out/quick.json
 ```
 
-观战和 `quick` 里的 `both` 会选择[模型索引](../models/index.json)中的推荐项与 tetr-ai 同场。v0.2.0 默认使用第 1500 轮，保留第 1200 轮。自己的平均快照用 `--checkpoint out/base/run.snapshots/average-001200.pt` 代替 `--policy both`。按空格暂停，R 重开，Esc 退出。
+观战和 `quick` 里的 `both` 会选择[模型索引](../models/index.json)中的推荐项与 tetr-ai 同场。v0.3.0 继续默认使用第 1500 轮深度重启模型 C。自己的平均快照用 `--checkpoint out/base/run.snapshots/average-001200.pt` 代替 `--policy both`。按空格暂停，R 重开，Esc 退出。
 
 ## 训练、分叉和断点恢复
 
