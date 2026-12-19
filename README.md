@@ -1,6 +1,6 @@
 # TetrisRL — Survival Tetris AI without preview
 
-[Project site](https://au12321ua.github.io/TetrisRL/) · [IID Tetris AI benchmark](https://au12321ua.github.io/TetrisRL/benchmark/) · [简体中文](README.zh-CN.md)
+[Project site](https://au12321ua.github.io/TetrisRL/) · [Preprint](https://doi.org/10.5281/zenodo.25405006) · [IID Tetris AI benchmark](https://au12321ua.github.io/TetrisRL/benchmark/) · [简体中文](README.zh-CN.md)
 
 On a **10×20 board with uniform IID pieces, no preview, no hold and straight drops**, we estimate that TetrisRL clears **1.817 billion lines per game** on average (95% interval 1.386–2.383 billion). This is a forward flux sampling estimate for the released round 1,500 model. Under the same rules, our port of misakamm’s tetr-ai V2.0 averaged **278.4 million lines** in [250 complete games](results/h20-lifetime/tetr-ai-direct.csv).
 
@@ -75,7 +75,22 @@ The first command runs two tiny CPU rounds. The next two run full training on Li
 
 Thanks to misakamm for [tetr-ai V2.0](https://github.com/misakamm/tetr-ai). Our port plays by the rules above. We also use its scoring to shortlist placements for training targets and borrow several board features. See [contributors, credits and porting details (Chinese)](docs/credits.md).
 
-Please cite the version you use and specify the model ID. See [CITATION.cff](CITATION.cff) or the [original v0.1.0 release](https://github.com/au12321ua/TetrisRL/releases/tag/v0.1.0).
+**Preprint** · Xingyao Huang (2026). [Learning to Recover in Tetris via Rare-Event Sampling](https://zenodo.org/records/25405006). Zenodo · CC BY 4.0
+
+The paper compares ordinary training, simple restarts and deep restarts. The 19.22× figure above compares rounds 1,500 and 1,200. The repository’s recomputation scripts cover the results on this page and do not reproduce every experiment in the paper.
+
+```bibtex
+@misc{huang2026recover,
+  author = {Huang, Xingyao},
+  title  = {Learning to Recover in {Tetris} via Rare-Event Sampling},
+  year   = {2026},
+  note   = {Zenodo preprint},
+  doi    = {10.5281/zenodo.25405006},
+  url    = {https://doi.org/10.5281/zenodo.25405006}
+}
+```
+
+**Software** · Please cite the version you use and specify the model ID. See [CITATION.cff](CITATION.cff) or the [original v0.1.0 release](https://github.com/au12321ua/TetrisRL/releases/tag/v0.1.0).
 
 ```bibtex
 @software{tetrisrl2026,

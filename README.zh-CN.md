@@ -1,6 +1,6 @@
 # TetrisRL · 无预览的俄罗斯方块 AI
 
-[项目主页](https://au12321ua.github.io/TetrisRL/zh/) · [IID 俄罗斯方块 AI 基准测试](https://au12321ua.github.io/TetrisRL/zh/benchmark/) · [English](README.md)
+[项目主页](https://au12321ua.github.io/TetrisRL/zh/) · [论文预印本](https://doi.org/10.5281/zenodo.25405006) · [IID 俄罗斯方块 AI 基准测试](https://au12321ua.github.io/TetrisRL/zh/benchmark/) · [English](README.md)
 
 在 **10×20 棋盘、IID 等概率发块、无预览、无暂存、顶部直落**的规则下，我们用[前向通量采样](docs/h20-lifetime.md)估计，TetrisRL 第 1500 轮发行模型**平均每局消行 18.17 亿行**（95% 区间 13.86～23.83 亿行）。同一套规则下，我们移植的 tetr-ai V2.0 [直接玩完 250 局](results/h20-lifetime/tetr-ai-direct.csv)，平均每局消行 **2.784 亿行**。
 
@@ -75,7 +75,22 @@ uv run --locked scripts/train.py --fork-from out/base/run.checkpoints --output-d
 
 感谢 misakamm 开源 [tetr-ai V2.0](https://github.com/misakamm/tetr-ai)。我们把它移植到上面的规则下，也用它的评分为训练目标筛选落点，并沿用了部分棋盘特征。详见[项目贡献者、致谢与移植说明](docs/credits.md)。
 
-引用时请注明使用的版本和模型标识。见 [CITATION.cff](CITATION.cff) 或[首发版 v0.1.0](https://github.com/au12321ua/TetrisRL/releases/tag/v0.1.0)。
+**论文预印本** · Xingyao Huang (2026). [Learning to Recover in Tetris via Rare-Event Sampling](https://zenodo.org/records/25405006). Zenodo · CC BY 4.0
+
+论文比较常规续训、简单重启和深度重启。上文的 19.22 倍比较的是第 1500 轮和第 1200 轮。仓库中的复算脚本覆盖本页的结果，未覆盖论文的全部实验。
+
+```bibtex
+@misc{huang2026recover,
+  author = {Huang, Xingyao},
+  title  = {Learning to Recover in {Tetris} via Rare-Event Sampling},
+  year   = {2026},
+  note   = {Zenodo preprint},
+  doi    = {10.5281/zenodo.25405006},
+  url    = {https://doi.org/10.5281/zenodo.25405006}
+}
+```
+
+**软件** · 引用时请注明使用的版本和模型标识。见 [CITATION.cff](CITATION.cff) 或[首发版 v0.1.0](https://github.com/au12321ua/TetrisRL/releases/tag/v0.1.0)。
 
 ```bibtex
 @software{tetrisrl2026,
