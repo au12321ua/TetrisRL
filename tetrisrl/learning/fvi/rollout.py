@@ -268,7 +268,7 @@ class ResidentRollout:
     def _spawn(self, slot):
         source, origin = "empty", {}
         if self.gate is not None and slot < self.gate.slots:
-            seed, rows, origin = self.gate.spawn()
+            seed, rows, origin = self.gate.spawn(slot)
         else:
             seed = next(self.seeds, None)
             if seed is None:
@@ -352,7 +352,7 @@ class ResidentRollout:
                 actor.update(source=saved.get("source", "empty"),
                              history=deque(saved.get("history", ()), maxlen=max(REWIND_STEPS)))
             if i < gate_slots:
-                actor.update(resident.gate.restore_source(saved))
+                actor.update(resident.gate.restore_source(saved, i))
             resident.slots.append(actor)
         return resident
 
@@ -445,6 +445,7 @@ class ResidentRollout:
                     game.place(int(rot), int(x))
                     placements += 1
                     if gate:
+                        self.gate.record_step(actor["gate_source"])
                         reason = gate_end_reason(game, self.gate.cap)
                         if reason is not None:
                             ending_gates.append((i, reason))
@@ -480,6 +481,7 @@ class ResidentRollout:
             sources = np.repeat(np.asarray([seg["gate_source"] for seg in segments], dtype=np.uint8),
                                 np.asarray([len(seg["chosen"]) for seg in segments], dtype=np.intp))
             data["x_start_source"] = sources
+            timing["gate_steps_by_start"] = {str(h): int(np.count_nonzero(sources == h)) for h in self.gate.rows}
             timing["gate_starts"] = {"starts": self.gate.take_start_counts(), "ends": gate_ends,
                                      "steps": int(np.count_nonzero(sources))}
         return finished, data, timing

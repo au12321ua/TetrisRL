@@ -15,6 +15,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from scripts.recompute import recompute
+from scripts.recompute_p024 import recompute as screening_results
+from scripts.plot_p024 import render as screening_plot
 from scripts.recompute_recovery import checked_archive, read_json
 from tetrisrl.experiments.lifetime_streams import PIECES, Streams, configuration_key
 from tetrisrl.game.engine import PIECE_NAMES, ROTATIONS, Tetris, column_tops
@@ -86,6 +88,7 @@ def recovery_replay(check_policy=False):
 
 def build(output):
     data = recompute(RESULTS)
+    data["p024"] = screening_results(RESULTS / "p024")
     high = data["h20"]
     players = {"r1200": high["network"], **high["recovery"], "tetr-ai": high["tetr-ai_direct"]}
     table = {name: {"lines": row["mean_lines"], "n": row["episodes"] if name == "tetr-ai" else row["groups"]}
@@ -97,6 +100,7 @@ def build(output):
     version = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["version"]
     assets = output / "assets"
     assets.mkdir(parents=True, exist_ok=True)
+    (assets / "ratios.svg").write_text(screening_plot(data["p024"]), encoding="utf-8")
     for filename in ("site.css", "site.js"):
         shutil.copyfile(SITE / "assets" / filename, assets / filename)
     for model in models["models"].values():
@@ -110,7 +114,7 @@ def build(output):
     build_pieces(env, assets)
     env.filters["number"] = lambda n: f"{n:,.0f}"
     env.globals.update(base_url=BASE, repo=REPO, release=f"{REPO}/blob/v{version}/", version=version, models=models,
-                       current=current, paper=data["paper"], replay=recovery_replay(), high=high, table=table, low=data["h10"]["summary"],
+                       current=current, p024=data["p024"], paper=data["paper"], replay=recovery_replay(), high=high, table=table, low=data["h10"]["summary"],
                        trials=data["continuations"], ratio=high["lifetime_ratios"]["r1500_over_tetr-ai_direct"])
     sitemap = ET.Element("urlset", xmlns="http://www.sitemaps.org/schemas/sitemap/0.9")
     for lang, prefix in ROUTES.items():

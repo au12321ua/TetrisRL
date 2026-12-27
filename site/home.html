@@ -85,6 +85,20 @@
     {% endfor %}
   </div>
 </section>
+<section class="wrap split research" id="p024">
+  {% set report = release + 'results/p024/' + t('README.md', 'README.zh-CN.md') %}
+  <div>
+    <h2>{{ t('How do you choose among 55 models?', '55 份模型，怎么选？') }}</h2>
+    <p>{{ t('A complete game may take billions of moves. We give risky boards and difficult sequences more trials, then weight each outcome by the probability it represents.', '等一局结束可能要走几十亿手。我们给险盘和难接的来块多分配一些试验次数，再按每种结果代表的概率计分。') }}</p>
+    <p>{{ t('We selected round', '六个高度合看，我们选出第') }} <strong>{{ p024.primary.choice }}</strong>
+      {{ t('across six heights. Its score was only 0.76% above round 1314. Neither model has an independent lifetime estimate.', '轮。它的综合分只比 1314 高 0.76%。这两份模型都还没有独立的整局寿命估计。') }}</p>
+    <a class="link" href="{{ report }}">{{ t('Sampling method and results', '加权评估与选模结果') }} {{ icon('up') }}</a>
+  </div>
+  <figure>
+    <a href="{{ root }}assets/ratios.svg"><img src="{{ root }}assets/ratios.svg" width="760" height="408" style="width:100%;height:auto" alt="{{ t('1326 against the earlier ten-slot model. The ratio is 1.131 at height 10 and 0.921 at height 16.', '1326 与旧十槽模型的加权分数比，高 10 为 1.131，高 16 为 0.921。') }}"></a>
+    <figcaption>{{ t('Against the earlier ten-slot network, values above 1 favor 1326. The last two rows start scoring the four shorter boards at move 129 or 257. Bars show paired 95% intervals.', '相对旧十槽网络，超过 1 表示 1326 的加权出局率更低。末两行将四个较矮棋盘的计分起点分别设在第 129 或 257 手。横线为配对 95% 区间。') }}</figcaption>
+  </figure>
+</section>
 <section class="wrap split research" id="research">
   <div><h2>{{ t('Research','研究') }}</h2>
     <p>{{ t('What changes when a model that rarely gets into trouble spends more time practicing how to get out?','一个很少遇险的模型，如果能多练习脱险，会发生什么变化？') }}</p></div>
@@ -124,6 +138,9 @@
       <a class="link" href="{{ release }}docs/reproduction.md">{{ t('Reproduction guide (Chinese)','复现指南') }} {{ icon('up') }}</a>
     </div>
     <div>
+      {% set candidate = models.models['p024-s101-r1326-avg'] %}
+      <a class="row" download href="{{ root }}assets/{{ candidate.file }}"><span>{{ t('P-024 · Round 1326 research weights','P-024 · 第 1326 轮研究模型') }}<small>{{ candidate.file }}</small></span>{{ icon('download') }}</a>
+      <a class="row" href="{{ release }}results/p024/data.md">{{ t('Six-height screening data and protocol','六高度筛选数据与协议') }} {{ icon('up') }}</a>
       <a class="row" href="{{ release }}results/paper/README.md">{{ t('Preprint data and reproduction guide','论文数据与复现指南') }} {{ icon('up') }}</a>
       {% for key in [primary, 'p025-s101-r1500-avg', 'p013-s101-r1500-avg', current.parent_model] %}
       {% set labels = [t('C · Deep restarts','C · 深度重启'), t('B · Simple restarts','B · 简单重启'), t('A · Ordinary training','A · 常规续训'), t('Parent','父模型')] %}

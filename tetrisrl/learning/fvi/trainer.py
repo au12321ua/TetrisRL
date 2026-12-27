@@ -10,7 +10,8 @@ from time import perf_counter
 import numpy as np
 import torch
 from tetrisrl.game.rules import PROJECT_RULES
-from tetrisrl.learning.fvi.model import BoardValueNet
+from tetrisrl.learning.fvi.model import BoardValueNet, OPPORTUNITY_ARCH
+from tetrisrl.learning.fvi.recovery_metrics import summarize_recovery
 from tetrisrl.learning.fvi.config import FVIConfig
 from tetrisrl.learning.fvi.rollout import Predictor, ResidentRollout, play_games, default_backend
 from tetrisrl.learning.fvi.targets import (
@@ -48,6 +49,8 @@ def train_fvi(settings: FVIConfig, config: GameConfig, output, *, device="cuda",
         raise ValueError("checkpoint_keep must be a positive integer")
     if resume is not None and fork_from is not None:
         raise ValueError("resume and fork_from are mutually exclusive")
+    if settings.arch == OPPORTUNITY_ARCH and config.randomizer != "iid":
+        raise ValueError("spatial_geom10q requires iid pieces")
     if settings.piece_target in ("iid_mean", "iid_tetrai8"):
         if settings.piece_target == "iid_tetrai8" and config.width != 10:
             raise ValueError("iid_tetrai8 requires width 10")
@@ -214,6 +217,9 @@ def _train_fvi(settings, config, output, *, device, on_round, resume, fork_from,
                     ResidentRollout(config, settings.rollout_slots, settings.rollout_seeds(), settings.seed))
     if settings.gate_slots:
         report["gate_starts_sha256"] = resident.groups[20].gate.sha256
+        if settings.gate_multi_starts:
+            report["gate_multi_starts_sha256"] = {str(h): group.gate.sha256
+                                                  for h, group in resident.groups.items() if group.gate and h != 20}
     if fork_from is not None:
         for height, boards in initial_starts.items():
             for rows in boards:
@@ -328,9 +334,11 @@ def _train_fvi(settings, config, output, *, device, on_round, resume, fork_from,
         totals["target_seconds"] += target_seconds
         if settings.gate_slots:
             from tetrisrl.learning.fvi.gate_metrics import gate_metrics
-            blocks = [b for b in buffer if b["x"].shape[-1] == 20]
-            height_stats["20"]["gate_metrics"] = gate_metrics(
-                network, blocks, x[20], batches[20], batch_targets[20], levels=tuple(resident.groups[20].gate.rows))
+            for h, group in resident.groups.items():
+                if group.gate:
+                    blocks = [b for b in buffer if b["x"].shape[-1] == h]
+                    height_stats[str(h)]["gate_metrics"] = gate_metrics(
+                        network, blocks, x[h], batches[h], batch_targets[h], levels=tuple(group.gate.rows))
         target_mean = float(targets.mean())
         target_std = float(targets.std()) if len(targets) > 1 else 1.0
         audit = None
@@ -386,6 +394,12 @@ def _train_fvi(settings, config, output, *, device, on_round, resume, fork_from,
             for height, stats in danger_stats.items():
                 entry["heights"][height]["danger_replay"] = stats
         report["rounds"].append(entry)
+        window = settings.recovery_window
+        if window and len(report["rounds"]) % window == 0:
+            recent = report["rounds"][-window:]
+            entry["recovery_window"] = {
+                h: summarize_recovery([r["heights"][h]["recovery"] for r in recent])
+                for h in entry["heights"]}
         completed = round_index
         if round_index % settings.validate_every == 0:
             validation = validate(round_index)
@@ -397,6 +411,12 @@ def _train_fvi(settings, config, output, *, device, on_round, resume, fork_from,
                                     "sha256": save_network(network, last_path)}
             report["elapsed_seconds"] = elapsed()
             write_json(output, report)
+        elif settings.average_every_round:
+            report["validations"].append({"round": round_index, "elapsed_seconds": elapsed(),
+                "average_snapshot": save_network(average_network, snapshot_dir / f"average-{round_index:06d}.pt")})
+            if len(report["rounds"]) == 1 or "recovery_window" in entry:
+                report["elapsed_seconds"] = elapsed()
+                write_json(output, report)
         if on_round:
             on_round(entry)
         if checkpoint_seconds and perf_counter() - last_checkpoint >= checkpoint_seconds:

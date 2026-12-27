@@ -128,6 +128,36 @@
       "parent_model": "p013-s101-r1200-avg",
       "bytes": 331511,
       "training_record": "results/paper/training-summary.json"
+    },
+    "p024-s101-r1326-avg": {
+      "file": "p024-s101-r1326-avg.pt",
+      "name": "Clear opportunities / 1326",
+      "route": "P-024",
+      "architecture": "spatial_geom10q",
+      "training_seed": 101,
+      "round": 1326,
+      "weights": "parameter_average",
+      "encoding_version": 1,
+      "board_features_encoding_version": 2,
+      "rules": "project_rules_v2",
+      "piece_source": "iid",
+      "board_width": 10,
+      "training_heights": [
+        7,
+        8,
+        10,
+        12,
+        16,
+        20
+      ],
+      "parameters": 79409,
+      "report": "results/p024/README.md",
+      "config": "configs/p024-mixed.json",
+      "sha256": "01269f3a360ed19bf46c2b8feb33f99bfeff4bdd66812ca7eb2a9cff4d81a931",
+      "license": "MIT",
+      "bytes": 331831,
+      "screening_protocol": "results/p024/protocol.json",
+      "evaluation_status": "development_screen_only"
     }
   }
 }

@@ -271,3 +271,29 @@ extern "C" int tetrai_top8(const uint16_t* rows, int boards, int h, uint8_t* out
     }
     return 0;
 }
+
+// Rank all seven pieces for the sampler. The player sees only the chosen piece.
+extern "C" int tetrai_piece_order(const uint16_t* rows, int boards, int h, uint8_t* out) {
+    if (!valid(h, WIDTH) || boards < 0) return -1;
+    for (int i = 0; i < boards; ++i) {
+        std::array<std::tuple<bool, int64_t, int>, 7> keys;
+        for (int p = 0; p < 7; ++p) {
+            Placement moves[4 * WIDTH];
+            const int n = placements(rows + i * h, h, WIDTH, p, moves, true);
+            bool dead = true;
+            int64_t best = INT64_MIN;
+            for (int j = 0; j < n; ++j) {
+                if (moves[j].terminal && !dead) continue;
+                const int64_t value = score(components(moves[j], p, h));
+                if (moves[j].terminal < dead || value > best) {
+                    dead = moves[j].terminal;
+                    best = value;
+                }
+            }
+            keys[p] = {dead, -best, p};
+        }
+        std::sort(keys.begin(), keys.end());
+        for (int k = 0; k < 7; ++k) out[7*i+k] = std::get<2>(keys[k]);
+    }
+    return 0;
+}

@@ -44,13 +44,15 @@ class CudaGraphForward:
         return outputs.clone()
 
 
-class GraphEvaluationPredictor(Predictor):
-    """Packed FP32 CUDA graph inference with fixed-block tie correction."""
+class PackedEvaluationPredictor(Predictor):
+    """Packed FP32 inference with fixed-block tie correction."""
 
-    def __init__(self, network, device):
-        if torch.device(device).type != "cuda":
-            raise ValueError("graph_fp32 requires a CUDA device")
-        forward = CudaGraphForward(spatial_target_forward(network, "readout_fp32"))
+    def __init__(self, network, device, *, graph=False):
+        forward = spatial_target_forward(network, "readout_fp32")
+        if graph:
+            if torch.device(device).type != "cuda":
+                raise ValueError("graph_fp32 requires a CUDA device")
+            forward = CudaGraphForward(forward)
         super().__init__(network, device, forward=forward, pad_multiple=64)
         self.reference = Predictor(network, device)
         self.scale = max(1., abs(float(network.target_scale)))
@@ -70,6 +72,11 @@ class GraphEvaluationPredictor(Predictor):
         if ambiguous.any():
             selected = np.repeat(ambiguous, counts)
             values[selected] = candidate_values(self.reference, planes[selected], terminal[selected])
+
+
+class GraphEvaluationPredictor(PackedEvaluationPredictor):
+    def __init__(self, network, device):
+        super().__init__(network, device, graph=True)
 
 
 def evaluate_network(path, seeds, config, device="cuda", batch_games=200, value_errors=False):

@@ -14,14 +14,17 @@ from tetrisrl.learning.fvi.board_features import (
     DT8_ENCODING_VERSION, DT8_NAMES, DT8_SCALES, DT8_SHIFTS, board_feature_counts, center_board_features,
 )
 from tetrisrl.learning.fvi.geometry_features import (
-    GEOMETRY_ENCODING_VERSION, GEOMETRY_NAMES, GEOMETRY_SCALES, GEOMETRY_SHIFTS, GeometryFeatures,
+    GEOMETRY_ENCODING_VERSION, GEOMETRY_NAMES, GEOMETRY_SCALES, GEOMETRY_SHIFTS, ClearOpportunities, GeometryFeatures,
 )
 from tetrisrl.learning.fvi.spatial import SpatialValue
-from tetrisrl.game.rules import LEGACY_RULES, validate_rules
+from tetrisrl.game.engine import PIECE_NAMES
+from tetrisrl.game.rules import LEGACY_RULES, PROJECT_RULES, validate_rules
 
 
 PLANE_SETS = {"e3": (0, 1, 2), "post": (0,)}
-SPATIAL_ARCHES = ("spatial", "spatial_geom10")
+OPPORTUNITY_ARCH = "spatial_geom10q"
+GEOMETRY_ARCHES = ("spatial_geom10", OPPORTUNITY_ARCH)
+SPATIAL_ARCHES = ("spatial", *GEOMETRY_ARCHES)
 MULTIHEIGHT_ARCHES = ("canvas", "pooled", "pooled_dt8", *SPATIAL_ARCHES)
 
 
@@ -120,12 +123,21 @@ class BoardValueNet(nn.Module):
                 layers[5], layers[7] = DT8Linear(layers[5]), DT8Linear(layers[7])
                 self.register_buffer("dt8_scales", layers[5].weight.new_tensor(DT8_SCALES), persistent=False)
         elif arch in SPATIAL_ARCHES:
-            condition_width = len(GEOMETRY_NAMES) if arch == "spatial_geom10" else 0
+            condition_width = len(GEOMETRY_NAMES) if arch in GEOMETRY_ARCHES else 0
             layers = [nn.Conv2d(4, 16, 3, padding=1), nn.ReLU(),
                       nn.Conv2d(16, 32, 3, stride=(1, 2), padding=1), nn.ReLU(), SpatialValue(condition_width),
                       nn.Linear(64, 64), nn.ReLU(), nn.Linear(64, 1)]
             if condition_width:
                 self.geometry = GeometryFeatures()
+            if arch == OPPORTUNITY_ARCH:
+                if rules != PROJECT_RULES:
+                    raise ValueError("spatial_geom10q requires project_rules_v2")
+                self.opportunities = ClearOpportunities()
+                # 保持同种子旧网络的其余初值，只给原几何投影加一列零。
+                projection = layers[4].condition_projection
+                w = projection.weight
+                projection.weight = nn.Parameter(torch.cat((w, w.new_zeros((w.shape[0], 1))), dim=1))
+                projection.in_features += 1
         else:
             raise ValueError(f"arch must be one of {('small', 'large', *MULTIHEIGHT_ARCHES)}")
         if arch in MULTIHEIGHT_ARCHES and (plane_set != "e3" or width != 10):
@@ -152,11 +164,15 @@ class BoardValueNet(nn.Module):
                 pooled = self.layers[i](pooled)
             hidden = self.layers[6](self.layers[5](torch.cat((pooled, features), dim=1)))
             return self.layers[7](torch.cat((hidden, features), dim=1)).squeeze(-1)
-        if self.arch == "spatial_geom10" or (self.arch == "spatial" and readout_only):
+        if self.arch in GEOMETRY_ARCHES or (self.arch == "spatial" and readout_only):
             spatial = images
             for i in range(4):
                 spatial = self.layers[i](spatial)
-            condition = self.geometry(images[:, 0]) if self.arch == "spatial_geom10" else None
+            condition = self.geometry(images[:, 0]) if self.arch in GEOMETRY_ARCHES else None
+            if self.arch == OPPORTUNITY_ARCH:
+                hits = self.opportunities(planes[:, 0], images[:, 0])
+                q = hits.sum(1, keepdim=True, dtype=torch.int32).to(condition.dtype) / len(PIECE_NAMES)
+                condition = torch.cat((condition, q), dim=1)
             hidden = self.layers[4](spatial, condition, readout_only=readout_only)
             for i in range(5, 8):
                 hidden = self.layers[i](hidden)
@@ -193,11 +209,18 @@ class BoardValueNet(nn.Module):
             spec.update({"readout": "value-token", "tokens": "height*5", "position": "sinusoidal-2d-top-row",
                          "token_width": 64, "attention_heads": 4, "attention_layers": 2,
                          "feedforward_width": 128, "normalization": "pre-ln", "target_block": 2048})
-        if self.arch == "spatial_geom10":
+        if self.arch in GEOMETRY_ARCHES:
             spec["value_token_conditioning"] = "bias-free-linear-add-before-attention"
             spec["board_features"] = {"source": "post", "names": list(GEOMETRY_NAMES),
                                       "subtract": list(GEOMETRY_SHIFTS), "scales": list(GEOMETRY_SCALES),
                                       "encoding_version": GEOMETRY_ENCODING_VERSION}
+        if self.arch == OPPORTUNITY_ARCH:
+            features = spec["board_features"]
+            features["names"].append("clear_surviving_piece_count")
+            features["subtract"].append(0)
+            features["scales"].append(len(PIECE_NAMES))
+            features["encoding_version"] = 2
+            spec["randomizer"] = "iid"
         return spec
 
 
@@ -230,11 +253,13 @@ def load_board_value(path, device):
     spec = checkpoint["spec"]
     network = BoardValueNet(spec["arch"], spec["height"], spec["width"], spec["plane_set"], spec["gamma"],
                             spec.get("rules", LEGACY_RULES))
-    if network.arch in ("pooled_dt8", "spatial_geom10"):
+    if network.arch in ("pooled_dt8", *GEOMETRY_ARCHES):
         expected = network.spec()
         keys = ("encoding", "encoding_version", "board_features")
-        if network.arch == "spatial_geom10":
+        if network.arch in GEOMETRY_ARCHES:
             keys += ("value_token_conditioning",)
+        if network.arch == OPPORTUNITY_ARCH:
+            keys += ("randomizer", "parameters")
         for key in keys:
             if spec.get(key) != expected[key]:
                 raise ValueError(f"incompatible {network.arch} {key}")
