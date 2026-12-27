@@ -6,8 +6,9 @@ from dataclasses import dataclass
 from functools import cached_property
 from math import isfinite
 from pathlib import Path
+from tetrisrl.learning.fvi import gate_plan
 from tetrisrl.learning.fvi.gate_starts import GATE_BRANCH_SEED, GATE_COLLECTION_SEED, GATE_DRAW_SEED, GATE_GAME_SEEDS
-from tetrisrl.learning.fvi.model import PLANE_SETS, MULTIHEIGHT_ARCHES, SPATIAL_ARCHES
+from tetrisrl.learning.fvi.model import GEOMETRY_ARCHES, PLANE_SETS, MULTIHEIGHT_ARCHES, SPATIAL_ARCHES
 from tetrisrl.experiments.seeds import check_learning_seeds
 
 
@@ -44,6 +45,8 @@ class FVIConfig:
     snapshots: bool = False  # 每次验证另存在线（及平均）网络
     loss: str = "mse"
     validate_every: int = 10
+    average_every_round: bool = False
+    recovery_window: int = 0
     validation: str = "external"  # external：只按间隔存快照，由独立评估进程验证（1.5）；inline：训练进程内验证（旧做法）
     validation_games: int = 512
     validation_seed: int = 700_000
@@ -52,6 +55,7 @@ class FVIConfig:
     rollout_seed_span: int = 1_000_000
     seed: int = 101
     gate_starts: str | None = None  # P-020 训练入口库；仅替换高 20 的部分开局
+    gate_multi_starts: str | None = None
     gate_slots: int = 0
     gate_cap: int = 256
     danger_slots: str | None = None  # 高度:槽数，例如 "10:8,12:8,16:13,20:13"
@@ -108,6 +112,12 @@ class FVIConfig:
                 raise ValueError("epsilon_points must be increasing round:value pairs with values in [0, 1]")
         if self.average_tau is not None and not 0 < self.average_tau <= 1:
             raise ValueError("average_tau must be in (0, 1]")
+        if self.average_every_round and (self.average_tau is None or self.validation != "external"):
+            raise ValueError("average_every_round requires external validation and average_tau")
+        if type(self.recovery_window) is not int or self.recovery_window < 0 or (
+            self.recovery_window and (self.arch not in GEOMETRY_ARCHES or not self.train_heights
+                                      or self.danger_slots is not None)):
+            raise ValueError("recovery_window requires ordinary or gate multiheight geometry training")
         if self.danger_slots is not None:
             heights, counts = self.heights(), self.danger_slot_counts()
             if not counts or not set(counts) <= set(heights) or self.target_mode != "sampled":
@@ -147,8 +157,16 @@ class FVIConfig:
             raise ValueError("rollout seeds exceed the assigned span")
         if type(self.gate_cap) is not int or self.gate_cap < 1 or type(self.gate_slots) is not int:
             raise ValueError("gate_cap must be positive and gate_slots must be an integer")
+        if self.gate_multi_starts is not None:
+            if (not self.gate_multi_starts or self.gate_slots != 4
+                    or self.heights() != [7, 8, 10, 12, 16, 20]):
+                raise ValueError("gate_multi_starts requires the six heights and original four height-20 slots")
+            object.__setattr__(self, "gate_multi_starts", str(Path(self.gate_multi_starts).resolve()))
+            for seeds in (self.rollout_seeds(), self.validation_seeds()):
+                if max(seeds.start, gate_plan.COLLECTION_SEED) < min(seeds.stop, gate_plan.GAME_SEEDS[16].stop):
+                    raise ValueError("multiheight gate seeds overlap with rollout or validation seeds")
         if self.gate_starts is not None or self.gate_slots:
-            if (not self.gate_starts or self.arch != "spatial_geom10" or self.piece_target != "iid_tetrai8"
+            if (not self.gate_starts or self.arch not in GEOMETRY_ARCHES or self.piece_target != "iid_tetrai8"
                     or self.target_mode != "sampled" or self.danger_slots is not None
                     or 20 not in self.heights() or not 0 < self.gate_slots < self.rollout_slots // len(self.heights())):
                 raise ValueError("gate_starts requires P-013 sampled targets, equal height quotas, ordinary replay "

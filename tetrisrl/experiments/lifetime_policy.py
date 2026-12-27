@@ -1,4 +1,4 @@
-"""One-step policy adapters for the frozen height-10 and height-20 evaluations."""
+"""One-step policy adapters for the frozen evaluations."""
 
 from hashlib import sha256
 from typing import NamedTuple
@@ -18,10 +18,10 @@ class Placements(NamedTuple):
     lines: np.ndarray
 
 
-def _step_inputs(rows, pieces):
+def _step_inputs(rows, pieces, heights):
     rows, pieces = np.asarray(rows), np.asarray(pieces)
-    if rows.ndim != 2 or rows.shape[1] not in (10, HEIGHT) or pieces.shape != (len(rows),):
-        raise ValueError("expected (batch, 10 or 20) rows and (batch,) current pieces")
+    if rows.ndim != 2 or rows.shape[1] not in heights or pieces.shape != (len(rows),):
+        raise ValueError(f"expected board heights in {heights} and one current piece per board")
     if rows.dtype.kind not in "iu" or pieces.dtype.kind not in "iu":
         raise ValueError("rows and pieces must contain integers")
     if (np.any(rows < 0) or np.any(rows >= 1 << WIDTH)
@@ -42,19 +42,25 @@ def _first_maxima(scores, counts):
 class FrozenBoardStepper:
     """Batch the frozen policy's greedy actions using only the board and current piece."""
 
-    def __init__(self, model_path, *, expected_sha256):
+    heights = (10, HEIGHT)
+
+    def __init__(self, model_path, *, expected_sha256, device="cuda"):
         if sha256(model_path.read_bytes()).hexdigest() != expected_sha256:
             raise ValueError("checkpoint SHA-256 does not match the evaluation protocol")
-        from tetrisrl.learning.fvi.evaluation import GraphEvaluationPredictor
         from tetrisrl.learning.fvi.model import load_board_value
         from tetrisrl.learning.runtime import configure_precision, resolve_device
 
-        device = resolve_device("cuda")
+        device = resolve_device(device)
         configure_precision()
         network = load_board_value(model_path, device)
         if (network.rules, network.width, network.gamma) != (PROJECT_RULES, WIDTH, 0.99):
-            raise ValueError("checkpoint settings differ from the lifetime protocol")
-        self.predictor = GraphEvaluationPredictor(network, device)
+            raise ValueError("checkpoint settings differ from the evaluation protocol")
+        self.predictor = self._predictor(network, device)
+
+    @staticmethod
+    def _predictor(network, device):
+        from tetrisrl.learning.fvi.evaluation import GraphEvaluationPredictor
+        return GraphEvaluationPredictor(network, device)
 
     def __call__(self, rows, pieces):
         result = self.place(rows, pieces)
@@ -64,7 +70,7 @@ class FrozenBoardStepper:
         from tetrisrl.learning.fvi.rollout import candidate_values
         from tetrisrl.native.candidates import MAX_PER_BOARD, _generate_native
 
-        rows, pieces = _step_inputs(rows, pieces)
+        rows, pieces = _step_inputs(rows, pieces, self.heights)
         if not len(rows):
             return Placements(rows, np.empty(0, bool), np.empty((0, 2), np.int32),
                               np.empty(0, np.int32))

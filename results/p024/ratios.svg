@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 408" width="760" height="408">
+<title>Round 1326 relative to the earlier ten-slot network</title>
+<desc>Ratios of screening scores with paired 95% bootstrap intervals. The last two rows change the start of scoring at heights 7 to 12.</desc>
+<rect width="760" height="408" fill="#fffcf3" rx="10"/>
+<g font-family="Arial, sans-serif" font-size="17" fill="#201a28">
+<g font-size="16" font-weight="bold"><text x="15" y="28">Board</text><text x="306" y="28" text-anchor="middle">1326 / old10</text><text x="642" y="28" text-anchor="middle">Ratio [95% interval]</text></g>
+<rect x="4" y="277" width="752" height="80" rx="6" fill="#fff0b5"/>
+<path d="M107.0 42 V362" stroke="#d7d1c2"/><text x="107.0" y="388" text-anchor="middle">0.8</text>
+<path d="M206.5 42 V362" stroke="#d7d1c2"/><text x="206.5" y="388" text-anchor="middle">0.9</text>
+<path d="M306 42 V362" stroke="#423c44"/><text x="306" y="388" text-anchor="middle">1.0</text>
+<path d="M405.5 42 V362" stroke="#d7d1c2"/><text x="405.5" y="388" text-anchor="middle">1.1</text>
+<path d="M505.0 42 V362" stroke="#d7d1c2"/><text x="505.0" y="388" text-anchor="middle">1.2</text>
+<g transform="translate(0 57)"><text x="15" y="6">10×7</text><path d="M283.95 -6 v12 M283.95 0 H345.26 M345.26 -6 v12" stroke="#086965" stroke-width="3"/><circle cx="314.62" r="6" fill="#086965"/><text x="642" y="6" text-anchor="middle" font-family="monospace" font-size="16">1.0087 [0.9778, 1.0395]</text></g>
+<g transform="translate(0 97)"><text x="15" y="6">10×8</text><path d="M241.92 -6 v12 M241.92 0 H325.26 M325.26 -6 v12" stroke="#086965" stroke-width="3"/><circle cx="283.41" r="6" fill="#086965"/><text x="642" y="6" text-anchor="middle" font-family="monospace" font-size="16">0.9773 [0.9356, 1.0194]</text></g>
+<g transform="translate(0 137)"><text x="15" y="6">10×10</text><path d="M376.96 -6 v12 M376.96 0 H499.73 M499.73 -6 v12" stroke="#086965" stroke-width="3"/><circle cx="436.32" r="6" fill="#086965"/><text x="642" y="6" text-anchor="middle" font-family="monospace" font-size="16">1.1310 [1.0713, 1.1947]</text></g>
+<g transform="translate(0 177)"><text x="15" y="6">10×12</text><path d="M308.04 -6 v12 M308.04 0 H438.06 M438.06 -6 v12" stroke="#086965" stroke-width="3"/><circle cx="371.06" r="6" fill="#086965"/><text x="642" y="6" text-anchor="middle" font-family="monospace" font-size="16">1.0654 [1.0020, 1.1327]</text></g>
+<g transform="translate(0 217)"><text x="15" y="6">10×16</text><path d="M157.13 -6 v12 M157.13 0 H307.0 M307.0 -6 v12" stroke="#086965" stroke-width="3"/><circle cx="227.81" r="6" fill="#086965"/><text x="642" y="6" text-anchor="middle" font-family="monospace" font-size="16">0.9214 [0.8504, 1.0010]</text></g>
+<g transform="translate(0 257)"><text x="15" y="6">10×20</text><path d="M296.3 -6 v12 M296.3 0 H475.06 M475.06 -6 v12" stroke="#086965" stroke-width="3"/><circle cx="383.37" r="6" fill="#086965"/><text x="642" y="6" text-anchor="middle" font-family="monospace" font-size="16">1.0778 [0.9903, 1.1699]</text></g>
+<g transform="translate(0 297)"><text x="15" y="6">All · 129</text><path d="M308.07 -6 v12 M308.07 0 H359.56 M359.56 -6 v12" stroke="#a6350b" stroke-width="3"/><circle cx="333.76" r="6" fill="#a6350b"/><text x="642" y="6" text-anchor="middle" font-family="monospace" font-size="16">1.0279 [1.0021, 1.0538]</text></g>
+<g transform="translate(0 337)"><text x="15" y="6">All · 257</text><path d="M302.04 -6 v12 M302.04 0 H358.61 M358.61 -6 v12" stroke="#a6350b" stroke-width="3"/><circle cx="330.06" r="6" fill="#a6350b"/><text x="642" y="6" text-anchor="middle" font-family="monospace" font-size="16">1.0242 [0.9960, 1.0529]</text></g>
+</g></svg>

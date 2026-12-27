@@ -29,7 +29,7 @@ import torch
 from torch import nn
 from torch.nn.functional import pad
 
-from tetrisrl.game.engine import BOTTOMS, PIECE_NAMES
+from tetrisrl.game.engine import BOTTOMS, MASKS, PIECE_NAMES
 
 
 GEOMETRY_NAMES = (
@@ -40,6 +40,41 @@ GEOMETRY_SHIFTS = ("2H", "W", 0, 0, 0, 0, 0, 0, 0, 0)
 GEOMETRY_SCALES = (20, 10, 10, 10, 40, 10, 20, 10000, 36, 16)
 GEOMETRY_ENCODING_VERSION = 1
 WIDTH = 10
+
+
+class ClearOpportunities(nn.Module):
+    """已消行的宽 10 后盘 → 七个块种能否直落消行并存活。只使用可见位行。"""
+
+    def __init__(self):
+        super().__init__()
+        # 每个块种最多 34 个动作，重复首个动作补齐不影响 any。
+        actions = []
+        for rotations, profiles in zip(MASKS, BOTTOMS, strict=True):
+            moves = []
+            for masks, bottom in zip(rotations, profiles, strict=True):
+                for x in range(WIDTH + 1 - len(bottom)):
+                    contact = [(x + i, b + 1) for i, b in enumerate(bottom)]
+                    contact += [contact[0]] * (4 - len(contact))
+                    gaps = [m << x for m in masks] + [-1] * (4 - len(masks))
+                    moves.append([(c, b, g) for (c, b), g in zip(contact, gaps, strict=True)])
+            actions.append(moves)
+        size = max(map(len, actions))
+        table = torch.tensor([a + [a[0]] * (size - len(a)) for a in actions], dtype=torch.int32)
+        self.register_buffer("columns", table[..., 0].long().contiguous(), persistent=False)
+        self.register_buffer("bottom", table[..., 1].contiguous(), persistent=False)
+        self.register_buffer("gaps", table[..., 2].contiguous(), persistent=False)
+        self.register_buffer("offsets", torch.arange(4, dtype=torch.int32), persistent=False)
+
+    def forward(self, rows, occupancy):
+        h = rows.shape[1]
+        r = torch.arange(h, dtype=torch.int32, device=rows.device)
+        top = torch.where(occupancy.bool(), r[None, :, None], h).amin(1)
+        y = (top[:, self.columns] - self.bottom).amin(-1)
+        index = y[..., None] + self.offsets
+        # 隐藏行不能消。末端补位的掩码为 -1，永远不命中。
+        visible = rows.gather(1, index.clamp(0, h - 1).long().flatten(1)).view_as(index)
+        cleared = ((index >= 0) & ((visible ^ 1023) == self.gaps)).sum(-1, dtype=torch.int32)
+        return ((cleared > 0) & (y + cleared >= 0)).any(-1)
 
 
 def _shape_patterns():
@@ -128,11 +163,14 @@ class GeometryFeatures(nn.Module):
         return torch.stack((row_transitions, col_transitions, holes, edge_holes, hole_cover,
                             rows_with_holes, highest_hole, wells, shapes, danger), dim=1)
 
-    def forward(self, occupancy):
+    def centered_features(self, occupancy):
         counts = self.raw_features(occupancy)
         row = counts[:, :1] - 2 * occupancy.shape[1]
         column = counts[:, 1:2] - WIDTH
-        return torch.cat((row, column, counts[:, 2:]), dim=1).to(self.scales.dtype) / self.scales
+        return torch.cat((row, column, counts[:, 2:]), dim=1)
+
+    def forward(self, occupancy):
+        return self.centered_features(occupancy).to(self.scales.dtype) / self.scales
 
 
 def geometry_features_reference(rows):

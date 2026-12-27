@@ -12,7 +12,7 @@ python3 -m http.server 8642 --bind 127.0.0.1 --directory out/pages
 - [Overview](http://127.0.0.1:8642/TetrisRL/) · [中文首页](http://127.0.0.1:8642/TetrisRL/zh/)
 - [IID Tetris AI benchmark](http://127.0.0.1:8642/TetrisRL/benchmark/) · [中文基准测试](http://127.0.0.1:8642/TetrisRL/zh/benchmark/)
 
-The [builder](../scripts/build_site.py) uses the same [recomputation](../scripts/recompute.py) as the CLI. It writes HTML, assets, verified weights, `results.json` and `sitemap.xml` to `out/pages/TetrisRL/`. Only the replay controls and chart switch require JavaScript. The archive includes a single training seed.
+The [builder](../scripts/build_site.py) uses the same [recomputation](../scripts/recompute.py) as the CLI. It writes HTML, assets, verified weights, `results.json` and `sitemap.xml` to `out/pages/TetrisRL/`. Only the replay controls and chart switch require JavaScript. The [P-024 script](../scripts/recompute_p024.py) also rebuilds the six-height screen for the chart and the `p024` section of `results.json`. The networks share a single training seed.
 
 [回放数据](moves.json)保存了两份发布权重在 CPU 上选出的 17 对落点，每个落点用朝向编号和列号表示。构建时从[归档入口](../results/recovery/README.md#开头那块-j)还原相同盘面和发块，调用引擎逐步结算。[测试](../tests/test_site.py)用两份模型重新选步，比对每一个落点。
 

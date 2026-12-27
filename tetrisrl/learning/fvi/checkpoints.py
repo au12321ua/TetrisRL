@@ -119,7 +119,8 @@ def validate_fork(state, settings, config, output, runtime):
     if state["training"].get("danger_slots") is not None or state["training"].get("gate_slots"):
         raise ValueError("fork requires a baseline checkpoint with ordinary replay")
     # gamma、batch_size 与学习率调度是分叉研究变量。学习率按累计轮次索引计算，Adam 状态原样继承。
-    overrides = RUNTIME_OVERRIDES | {"gamma", "batch_size", "gate_starts", "gate_slots", "gate_cap"} | FORK_SCHEDULE_OVERRIDES
+    overrides = RUNTIME_OVERRIDES | FORK_SCHEDULE_OVERRIDES | {
+        "gamma", "batch_size", "gate_starts", "gate_multi_starts", "gate_slots", "gate_cap"}
     if state["training"].get("target_ema") is not None and settings["target_ema"] is not None:
         overrides.add("target_ema")
     saved_training = TRAINING_DEFAULTS | state["training"]

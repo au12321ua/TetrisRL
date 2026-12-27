@@ -65,6 +65,8 @@ def load_native():
     lib.initialize_tetrai(original_min_x.ctypes.data)
     lib.tetrai_top8.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_int, ctypes.c_void_p]
     lib.tetrai_top8.restype = ctypes.c_int
+    lib.tetrai_piece_order.argtypes = lib.tetrai_top8.argtypes
+    lib.tetrai_piece_order.restype = ctypes.c_int
     lib.tetrai_candidates.argtypes = [ctypes.c_void_p, *([ctypes.c_int] * 3), *([ctypes.c_void_p] * 4)]
     lib.tetrai_candidates.restype = ctypes.c_int
     lib.tetrai_pattern_mask.argtypes = [ctypes.c_int] * 3
@@ -81,6 +83,19 @@ def load_native():
 def _size(height, width):
     if type(height) is not int or type(width) is not int or not 1 <= height <= 32 or not 1 <= width <= 16:
         raise ValueError("native heuristic supports height 1..32, width 1..16")
+
+
+def tetrai_piece_order(rows):
+    """Rank current pieces by their best surviving tetr-ai scores. Break ties by piece ID."""
+    rows = np.asarray(rows)
+    if (rows.ndim != 2 or rows.dtype.kind not in "iu" or not 1 <= rows.shape[1] <= 32
+            or np.any(rows < 0) or np.any(rows >= 1024)):
+        raise ValueError("expected width-10 row masks")
+    rows = np.ascontiguousarray(rows, dtype=np.uint16)
+    order = np.empty((len(rows), 7), dtype=np.uint8)
+    if load_native().tetrai_piece_order(rows.ctypes.data, len(rows), rows.shape[1], order.ctypes.data):
+        raise RuntimeError("piece ranking failed")
+    return order
 
 
 def tetrai_top8(rows, backend="native"):

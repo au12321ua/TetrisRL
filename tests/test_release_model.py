@@ -19,6 +19,11 @@ def test_model_index_identifies_published_files():
         assert hashlib.sha256(weights.read_bytes()).hexdigest() == entry["sha256"]
         assert (ROOT / entry["report"]).is_file()
         assert (ROOT / entry["config"]).is_file()
+        if model_id == "p024-s101-r1326-avg":
+            assert entry["evaluation_status"] == "development_screen_only"
+            assert (ROOT / entry["screening_protocol"]).is_file()
+            assert "lifetime_evaluation" not in entry
+            continue
         assert (ROOT / entry["lifetime_evaluation"]).is_file()
         assert (ROOT / entry["h10_protocol"]).is_file()
         assert (ROOT / entry["h20_protocol"]).is_file()
@@ -40,6 +45,16 @@ def test_snapshot_matches_the_documented_network(name):
     assert spec["gamma"] == 0.99
     assert entry["weights"] == "parameter_average"
     assert entry["training_seed"] == 101
+    if name == "p024-s101-r1326-avg":
+        assert entry["round"] == 1326
+        assert entry["bytes"] == (ROOT / "models" / entry["file"]).stat().st_size
+        assert entry["sha256"] == "01269f3a360ed19bf46c2b8feb33f99bfeff4bdd66812ca7eb2a9cff4d81a931"
+        protocol = json.loads((ROOT / entry["screening_protocol"]).read_bytes())
+        assert protocol["models"]["1326"] == name
+        assert protocol["snapshots"]["1326"] == entry["sha256"]
+        assert spec["board_features"]["encoding_version"] == entry["board_features_encoding_version"] == 2
+        assert spec["board_features"]["names"][-1] == "clear_surviving_piece_count"
+        return
     assert json.loads((ROOT / entry["h10_protocol"]).read_bytes())["snapshots"][str(entry["round"])] == entry["sha256"]
     assert json.loads((ROOT / entry["h20_protocol"]).read_bytes())["policy"]["sha256"] == entry["sha256"]
 

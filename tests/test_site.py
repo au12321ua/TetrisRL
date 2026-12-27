@@ -60,6 +60,8 @@ def test_bilingual_pages(tmp_path):
             assert term in static
         if directory in (tmp_path, tmp_path / "zh"):
             assert "13.61" in static and "1.58" in static
+            assert "1326" in static and "p024" in page.ids
+            assert any(link.endswith("assets/ratios.svg") for link in page.links)
             for entry in json.loads((ROOT / "models/index.json").read_bytes())["models"].values():
                 assert any(link.endswith(entry["file"]) for link in page.links)
         for link in page.links:
@@ -77,7 +79,9 @@ def test_bilingual_pages(tmp_path):
     weights = json.loads((ROOT / "models/index.json").read_bytes())["models"]
     for model in weights.values():
         assert sha256((tmp_path / "assets" / model["file"]).read_bytes()).hexdigest() == model["sha256"]
-    data = json.loads((tmp_path / "results.json").read_bytes())["h20"]
+    results = json.loads((tmp_path / "results.json").read_bytes())
+    assert results["p024"]["primary"]["choice"] == "1326"
+    data = results["h20"]
     series = data["recovery"]["r1500"]
     assert series["mean_lines"]["estimate"] == pytest.approx(1817439800, abs=0.5)
     lo, hi = series["lifetime"]["ci95"]

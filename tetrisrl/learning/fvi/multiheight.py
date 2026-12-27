@@ -1,11 +1,14 @@
 """按真实高度分组的自玩、回放抽样与更新；P/Q 共用，Q 的卷积和池化不接触补齐行。"""
 
 from dataclasses import replace
+from pathlib import Path
 from time import perf_counter
 
 import torch
 
 from tetrisrl.learning.fvi.rollout import ResidentRollout
+from tetrisrl.learning.fvi.recovery_metrics import recovery_counts
+from tetrisrl.learning.fvi import gate_plan
 from tetrisrl.learning.fvi.gate_starts import GATE_GAME_SEEDS
 from tetrisrl.learning.fvi.replay import keep_recent
 from tetrisrl.learning.fvi.targets import learnable_indices, one_step_batch_targets
@@ -21,17 +24,24 @@ class MultiHeightRollout:
             raise ValueError("resident heights differ from checkpoint")
         danger_slots = danger_settings.danger_slot_counts() if danger_settings is not None else {}
         gate_slots = getattr(danger_settings, "gate_slots", 0)
+        multi = getattr(danger_settings, "gate_multi_starts", None)
         if gate_slots and (danger_slots or 20 not in self.heights):
             raise ValueError("gate starts require height 20 and no danger slots")
         if gate_slots and any(seed in GATE_GAME_SEEDS for seed in seeds):
             raise ValueError("ordinary rollout seeds overlap gate rollout seeds")
         self.groups = {}
+        self.monitor = bool(getattr(danger_settings, "recovery_window", 0))
+        self.pending = {h: dict(state.get("recovery_pending", {}).get(h, {})) if state else {}
+                        for h in heights}
         for i, height in enumerate(self.heights):
             game = replace(config, height=height)
             assigned = seeds[i::len(self.heights)]
             options = {"danger_slots": danger_slots.get(height, 0), "danger_settings": danger_settings}
             if height == 20 and gate_slots:
                 options.update(gate_slots=gate_slots, gate_starts=danger_settings.gate_starts,
+                               gate_cap=danger_settings.gate_cap)
+            if multi and height in gate_plan.SLOTS:
+                options.update(gate_slots=gate_plan.SLOTS[height], gate_starts=Path(multi) / f"h{height}.npz",
                                gate_cap=danger_settings.gate_cap)
             if state is not None and len(state["groups"][height]["slots"]) != slots // len(self.heights):
                 raise ValueError(f"resident slot count at height {height} differs from checkpoint")
@@ -41,13 +51,18 @@ class MultiHeightRollout:
                                    ResidentRollout(game, slots // len(self.heights), assigned, policy_seed, **options))
 
     def state_dict(self):
-        return {"heights": self.heights, "groups": {h: r.state_dict() for h, r in self.groups.items()}}
+        state = {"heights": self.heights, "groups": {h: r.state_dict() for h, r in self.groups.items()}}
+        if self.monitor:
+            state["recovery_pending"] = {h: dict(p) for h, p in self.pending.items()}
+        return state
 
     def collect(self, predictor, steps, epsilon=0.0):
         start = perf_counter()
         episodes, chunks, by_height = [], [], {}
         for height, resident in self.groups.items():
             finished, data, timing = resident.collect(predictor, steps, epsilon)
+            if self.monitor:
+                timing["recovery"] = recovery_counts(data, finished, self.pending[height])
             episodes.extend(finished)
             chunks.append(data)
             by_height[str(height)] = {"transitions": len(data["x"]), "games_finished": len(finished),

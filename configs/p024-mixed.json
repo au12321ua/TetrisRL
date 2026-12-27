@@ -1,0 +1,15 @@
+{
+  "parent_config": "configs/p024.json",
+  "parent_round": 1200,
+  "rounds": 1500,
+  "gate_starts": "results/training/starts.npz",
+  "gate_starts_sha256": "e6c1dfff3311216c0855b8ef30d972e89eeea76a1d52bb2cce5f51ddf245f424",
+  "gate_slots": 4,
+  "gate_cap": 256,
+  "gate_multi_starts": "configs/p024-starts",
+  "gate_multi_starts_sha256": {
+    "10": "b16689192324be0d6692b538cc560da5be9b0ff5b548c9042bba91ff287aeaa9",
+    "12": "45a4b6a36bbd0c2597608446875b68c50a00267da0027f677ae0a4654b0d2470",
+    "16": "04da16c504702a3ed8f76d6b265c5d235021dccdc5b4bfaa03b5acc1a58df8d7"
+  }
+}

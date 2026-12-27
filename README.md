@@ -6,6 +6,20 @@ On a **10×20 board with uniform IID pieces, no preview, no hold and straight dr
 
 We trained a neural network through self-play and gave it extra practice recovering from high stacks. You can [replay a recovery step by step](https://au12321ua.github.io/TetrisRL/#replay), [watch both players](#watch-a-game), [download the model](models/p020-s101-r1500-avg.pt) or [recompute the results](#check-the-results-and-train-a-model).
 
+## P-024 · Choosing among 55 checkpoints
+
+Round 1326 scored **2.054×** as high as round 1422 at height 20. On fresh groups that gap shrank to **1.343×**. How much can one short test tell us about a player that rarely loses?
+
+- [Weighted screening across six board heights](results/p024/README.md). We sample risky boards and difficult four-piece sequences more often and count each loss by its probability weight. Explore [324 sampling schedules](results/p024/diagnostics/README.md) and [recompute the shortlist](results/p024/data.md) from 5,080 group records.
+- [Round 1326 research model](models/p024-s101-r1326-avg.pt). It counts how many piece types could clear a line and survive on the next move, using only the visible board. The [linear controls](results/p024/controls/README.md) show how the result changes with the board height and which weights we tune.
+
+Round 1326 edged out 1314 by **0.76%** on the development score (paired ratio 1.0076, 95% interval 0.9842–1.0319). Its independent game lifetime remains unmeasured. The benchmark above and the default model are unchanged.
+
+```bash
+python scripts/recompute_p024.py
+uv run --locked scripts/play.py --policy p024-s101-r1326-avg --height 10 --device cpu
+```
+
 ## Preprint experiments at round 1,500
 
 All three policies continued from the same round-1,200 checkpoint for 300 rounds. Select a model to download its weights.
@@ -22,7 +36,7 @@ Run `python scripts/recompute_paper.py` to check the counts or `uv run --locked 
 
 ## Game rules
 
-- The board is 10 columns wide. We report results for 10 and 20 visible rows. Four hidden rows above the board give new pieces room to spawn.
+- The board is 10 columns wide. The original benchmark uses 10 and 20 visible rows. P-024 also covers 7, 8, 12 and 16. Four hidden rows above the board give new pieces room to spawn.
 - Pieces are drawn independently. All seven shapes are equally likely. Players see only their own visible board and the current piece. There is no preview or hold.
 - The player picks an orientation and a column. The piece drops straight down from above the board and locks at first contact. It cannot slide under an overhang or rotate on the way down.
 - **Full rows clear before the game checks for a top-out.** All full rows clear together. Cells above them shift down, including cells above the visible board. The game ends if any cell still sits above the top edge. Lines cleared on the final move count.
@@ -47,9 +61,9 @@ Both models have 79,345 parameters. We trained the first for 1,200 rounds across
 
 **From pieces to lines.** Each piece adds four cells. Each cleared row removes ten. Multiply mean lifetime by 0.4 to approximate mean lines per game. The terminal board can retain at most 204 cells including overflow, so the conversion overstates the mean by at most 20.4 lines. The main uncertainty comes from estimating lifetime. We use the recorded line counts for the heuristic. Upstream tetr-ai checks for top-out before clearing lines, so its own reported score belongs to a different ruleset.
 
-The newer model’s estimated mean lifetime was **19.22 times** the original model’s (95% CI 14.53–25.43) and **6.53 times** the heuristic’s direct mean (4.87–8.75). It recovered more often once the stack was high. These intervals describe evaluation uncertainty for the models we tested. We used one training seed.
+The round 1,500 recovery model’s estimated mean lifetime was **19.22 times** the original model’s (95% CI 14.53–25.43) and **6.53 times** the heuristic’s direct mean (4.87–8.75). It recovered more often once the stack was high. These intervals describe evaluation uncertainty for the models we tested. We used one training seed.
 
-**Weights.** The [round 1,500 model](models/p020-s101-r1500-avg.pt) runs by default. The [round 1,200 model](models/p013-s101-r1200-avg.pt) remains available with `--policy p013-s101-r1200-avg`. Both files contain averaged parameters. [Model IDs and SHA-256 checksums](models/index.json) · [v0.3.0 changes](CHANGELOG.md)
+**Weights.** The [round 1,500 model](models/p020-s101-r1500-avg.pt) runs by default. The [round 1,200 model](models/p013-s101-r1200-avg.pt) remains available with `--policy p013-s101-r1200-avg`. Both files contain averaged parameters. [Model IDs and SHA-256 checksums](models/index.json) · [v0.4.0 changes](CHANGELOG.md)
 
 Three articles in Chinese tell the story behind these results.
 
@@ -112,7 +126,7 @@ The paper compares ordinary training, simple restarts and deep restarts. The 19.
   title   = {TetrisRL: a self-play value network for straight-drop Tetris},
   year    = {2026},
   url     = {https://github.com/au12321ua/TetrisRL},
-  version = {0.3.0}
+  version = {0.4.0}
 }
 ```
 
