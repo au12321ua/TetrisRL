@@ -1,0 +1,27 @@
+    <figure id="replay">
+      <div class="viewer">
+        <div class="boards">
+          {% for side in replay.sides %}
+          <div>
+            <div class="score"><strong>{{ t('Round ', '第 ') }}{{ 1200 if loop.first else 1500 }}{{ t('',' 轮') }}</strong>
+              <span><b>{{ side[6].lines }}</b> {{ t('lines','行') }}</span>
+            </div>
+            <div class="board" role="img" aria-label="{{ t('Mean height','均高') }} {{ side[6].height }}" data-label="{{ t('Mean height','均高') }}">
+              {%- for cell in side[6].cells %}<i class="p{{ cell }}"></i>{% endfor -%}
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        <div class="controls" hidden>
+          <button id="play" aria-label="{{ t('Play','播放') }}" data-play="{{ t('Play','播放') }}" data-pause="{{ t('Pause','暂停') }}">{{ icon('play') }}</button>
+          <button id="prev" aria-label="{{ t('Previous piece','上一步') }}">{{ icon('prev') }}</button>
+          <button id="next" aria-label="{{ t('Next piece','下一步') }}">{{ icon('next') }}</button>
+          <input type="range" aria-label="{{ t('Piece number','落子步数') }}" min="0" max="{{ replay.pieces|length }}" value="6">
+          <output>06 / {{ replay.pieces|length }}</output>
+          <button id="reset" aria-label="{{ t('Restart','重置') }}">{{ icon('restart') }}</button>
+        </div>
+      </div>
+      <figcaption><a href="{{ bench }}#example">{{ t('Recovery replay','险局回放') }}</a> ·
+        <span id="note">{{ t('Piece 6. The first different move.','第 6 块，首次选择不同的落点。') }}</span></figcaption>
+      <script id="recording" type="application/json">{{ replay|tojson }}</script>
+    </figure>

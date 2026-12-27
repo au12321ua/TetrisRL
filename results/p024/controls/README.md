@@ -1,6 +1,6 @@
 # Can a linear policy use the chance of clearing a line?
 
-[Back to P-024](../README.md) · [Complete games](episodes.csv) · [Splitting counts](stages.csv) · [Recomputation script](../../../scripts/recompute_p024_controls.py)
+[Back to checkpoint selection](../README.md) · [Complete games](episodes.csv) · [Splitting counts](stages.csv) · [Recomputation script](../../../scripts/recompute_p024_controls.py)
 
 These tests concern **four linear players**. Round 1,326 is a neural network and took no part in this comparison. The labels A0–A3 are local to this study.
 

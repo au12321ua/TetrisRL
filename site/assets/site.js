@@ -25,7 +25,7 @@ function setupViewer(viewer) {
   function caption(n) {
     if (n === 0) return zh ? "两版模型从同一盘面开始。" : "Both models start on the same board.";
     if (n === 6) return fork;
-    if (n === pieces.length) return zh ? "第 17 块 I，新模型一次消了四行。" : "Piece 17. Round 1500 clears four rows.";
+    if (n === pieces.length) return zh ? "第 17 块 I，第 1500 轮模型一次消了四行。" : "Piece 17. Round 1500 clears four rows.";
     const heights = sides.map(side => side[n].height.toFixed(1)).join(" / ");
     return zh ? "第 " + n + " 块 " + pieces[n - 1] + " · 均高 " + heights
               : "Piece " + n + " (" + pieces[n - 1] + ") · Mean height " + heights;
@@ -76,21 +76,6 @@ function setupViewer(viewer) {
 const viewer = document.querySelector("#replay");
 if (viewer) setupViewer(viewer);
 
-const group = document.querySelector(".switch");
-if (group) {
-  const buttons = group.querySelectorAll("button");
-  for (const button of buttons) {
-    button.onclick = () => {
-      for (const option of buttons) {
-        option.setAttribute("aria-pressed", String(option === button));
-        for (const id of option.getAttribute("aria-controls").split(" ")) {
-          document.getElementById(id).hidden = option !== button;
-        }
-      }
-    };
-  }
-  group.hidden = false;
-}
 
 function openSection() {
   const target = document.getElementById(location.hash.slice(1));
@@ -98,3 +83,39 @@ function openSection() {
 }
 window.addEventListener("hashchange", openSection);
 openSection();
+const choices = document.getElementById("choices");
+if (choices) {
+  const data = JSON.parse(choices.textContent);
+  const group = document.querySelector(".pick");
+  const options = group.querySelectorAll("button");
+  const boards = document.querySelectorAll(".matrix");
+  const counts = document.querySelectorAll(".count");
+  const caption = document.querySelector(".experiment figcaption");
+  const zh = document.documentElement.lang === "zh-CN";
+  const captions = {
+    T: caption.textContent,
+    I: zh ? "竖放 I，两盘都能一次消三行。" : "Stand the I upright and both boards clear three lines.",
+    O: zh ? "O 放得下，但两盘都没有能消行的落点。" : "The O fits, but no placement clears on either board.",
+    L: zh ? "L 在两盘都能消行。消两行也只算一种块。" : "Both can clear with L. Two lines still count as one shape.",
+    Z: zh ? "换成 Z，试遍所有朝向和列，两盘都消不了行。" : "No rotation or column lets Z clear on either board.",
+    J: zh ? "J 能在左盘消一行，右盘没有能消行的落点。" : "J can clear a line on A alone.",
+    S: zh ? "S 在左盘能消行。换成镜像的 Z 试试。" : "S can clear on A. Try its mirror image, Z."
+  };
+  function display(piece) {
+    document.querySelector(".duo").dataset.active = piece;
+    options.forEach(option => option.setAttribute("aria-pressed", String(option.dataset.piece === piece)));
+    boards.forEach((board, side) => {
+      const {cells, lines} = data[side][piece];
+      Array.from(board.children).forEach((cell, i) => { cell.className = cells[i]; });
+      const label = zh ? (lines ? "消 " + lines + " 行" : "未消行")
+                       : (lines ? lines + (lines === 1 ? " line" : " lines") : "No clear");
+      counts[side].textContent = label;
+      board.setAttribute("aria-label", (side ? "B" : "A") + " · " + piece + " · " + label);
+    });
+    caption.textContent = captions[piece];
+  }
+  options.forEach(option => { option.onclick = () => display(option.dataset.piece); });
+  group.hidden = false;
+  document.querySelector(".try-hint").hidden = false;
+  display("T");
+}

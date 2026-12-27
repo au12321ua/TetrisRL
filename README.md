@@ -1,111 +1,66 @@
-# TetrisRL — Survival Tetris AI without preview
+# TetrisRL · Playing Tetris without a preview
 
-[Project site](https://au12321ua.github.io/TetrisRL/) · [Preprint](https://doi.org/10.5281/zenodo.25405006) · [IID Tetris AI benchmark](https://au12321ua.github.io/TetrisRL/benchmark/) · [简体中文](README.zh-CN.md)
+[Project site](https://au12321ua.github.io/TetrisRL/) · [简体中文](README.zh-CN.md) · [Setup and reproduction (Chinese)](docs/reproduction.md)
 
-On a **10×20 board with uniform IID pieces, no preview, no hold and straight drops**, we estimate that TetrisRL clears **1.817 billion lines per game** on average (95% interval 1.386–2.383 billion). This is a forward flux sampling estimate for the released round 1,500 model. Under the same rules, our port of misakamm’s tetr-ai V2.0 averaged **278.4 million lines** in [250 complete games](results/h20-lifetime/tetr-ai-direct.csv).
+We trained a neural network through self-play to clear as many lines as possible in Tetris. Once it could routinely play long games on a 10×20 board, we ran into two problems. It rarely got a chance to practice escaping a high stack. And every time we wanted to see how much it had learned, we had to wait for it to lose.
 
-We trained a neural network through self-play and gave it extra practice recovering from high stacks. You can [replay a recovery step by step](https://au12321ua.github.io/TetrisRL/#replay), [watch both players](#watch-a-game), [download the model](models/p020-s101-r1500-avg.pt) or [recompute the results](#check-the-results-and-train-a-model).
-
-## P-024 · Choosing among 55 checkpoints
-
-Round 1326 scored **2.054×** as high as round 1422 at height 20. On fresh groups that gap shrank to **1.343×**. How much can one short test tell us about a player that rarely loses?
-
-- [Weighted screening across six board heights](results/p024/README.md). We sample risky boards and difficult four-piece sequences more often and count each loss by its probability weight. Explore [324 sampling schedules](results/p024/diagnostics/README.md) and [recompute the shortlist](results/p024/data.md) from 5,080 group records.
-- [Round 1326 research model](models/p024-s101-r1326-avg.pt). It counts how many piece types could clear a line and survive on the next move, using only the visible board. The [linear controls](results/p024/controls/README.md) show how the result changes with the board height and which weights we tune.
-
-Round 1326 edged out 1314 by **0.76%** on the development score (paired ratio 1.0076, 95% interval 0.9842–1.0319). Its independent game lifetime remains unmeasured. The benchmark above and the default model are unchanged.
-
-```bash
-python scripts/recompute_p024.py
-uv run --locked scripts/play.py --policy p024-s101-r1326-avg --height 10 --device cpu
-```
-
-## Preprint experiments at round 1,500
-
-All three policies continued from the same round-1,200 checkpoint for 300 rounds. Select a model to download its weights.
-
-| Model | Practice on 10×20 boards | Estimated mean lifetime in millions of pieces (95% CI) |
-|---|---|---:|
-| [A · Ordinary training](models/p013-s101-r1500-avg.pt) | 42 ordinary games | 221 (183–266) |
-| [B · Simple restarts](models/p025-s101-r1500-avg.pt) | 4 of 42 games restart at first crossings of mean height 8 | 3,004 (2,433–3,708) |
-| [C · Deep restarts](models/p020-s101-r1500-avg.pt) | 4 of 42 games restart at heights 12, 14 or 16 | 4,751 (3,888–5,805) |
-
-Estimated lifetime rose **13.61×** from A to B and **1.58×** from B to C. When B and C took over the same positions at mean height 12, C had **60.7%** lower risk of losing before recovery, based on the geometric mean of risk ratios across A and C sources. These results cover one training seed. C remains the default. Independent evaluation streams explain why its preprint estimate differs from the benchmark above.
-
-Run `python scripts/recompute_paper.py` to check the counts or `uv run --locked scripts/play.py --policy p025-s101-r1500-avg --device cpu` to watch B. [Data, training and evaluation commands](results/paper/README.md)
+Our preprint [*Learning to Recover in Tetris via Rare-Event Sampling*](https://doi.org/10.5281/zenodo.25405006) (Xingyao Huang, 2026) tackles the first problem by comparing three ways to continue training. **Research in this repository has since moved beyond the preprint.** We now have a faster way to screen checkpoints and a new feature that counts how many ways the next piece could clear a line.
 
 ## Game rules
 
-- The board is 10 columns wide. The original benchmark uses 10 and 20 visible rows. P-024 also covers 7, 8, 12 and 16. Four hidden rows above the board give new pieces room to spawn.
-- Pieces are drawn independently. All seven shapes are equally likely. Players see only their own visible board and the current piece. There is no preview or hold.
-- The player picks an orientation and a column. The piece drops straight down from above the board and locks at first contact. It cannot slide under an overhang or rotate on the way down.
-- **Full rows clear before the game checks for a top-out.** All full rows clear together. Cells above them shift down, including cells above the visible board. The game ends if any cell still sits above the top edge. Lines cleared on the final move count.
+- The board is 10 columns wide, with four hidden spawn rows. We test six visible heights of 7, 8, 10, 12, 16 and 20 rows.
+- Every piece is an independent, uniform draw from seven shapes (IID). Players see the visible board and the current piece. There is no preview or hold.
+- Pick a rotation and a column, then drop straight down. The piece locks on contact. It cannot slide under an overhang or rotate on the way down.
+- **Clear full rows before checking for a top-out.** Cells above the cleared rows move down, including cells above the visible board. If any remain above the top, the game ends. The last clear counts.
 
-For example, if the highest cell is one row above the board, clearing one line brings it back into play. If it is two rows above, the same clear earns one line and the game ends.
+## Round 1326 vs. the round 1500 deep-restart model
 
-## Original benchmark and default model
+A single game can last billions of moves. To see more losses in a short test, we sample risky boards and difficult four-piece sequences more often and weight the outcomes by their probabilities under ordinary play.
 
-A small network combines convolutions and a Transformer to estimate the value of the board after each possible straight drop. It scores a move by adding the lines it clears now to the discounted value of future clears. The model picks the highest-scoring move.
+We used two simulation budgets to choose among 55 checkpoints from one training run. The first screen used 2.36 million moves per checkpoint. We retested the top six on fresh samples, then compared three finalists and two earlier models at 35.98 million moves each. We selected [the averaged weights from round 1326](models/p024-s101-r1326-avg.pt).
 
-Both models have 79,345 parameters. We trained the first for 1,200 rounds across six board heights. For the next 300 rounds, four of the 42 parallel games on the 10×20 board repeatedly started from difficult positions collected during play. The other 38 continued regular self-play. We call this recovery training.
+Round 1326 scored **12.0% higher** across six board heights than the preprint’s **round 1500 deep-restart model**. The largest difference came on **10×16**, where the new network’s weighted top-out rate was **41.3% lower**. On 10×20 the score ratio was 1.0174 and the interval included 1, leaving the comparison unresolved.
 
-| Player | 10×10 mean lines ± SE | Median lines | 10×20 mean lifetime in pieces (95% CI) |
-|---|---:|---:|---:|
-| Round 1,500 · recovery training | 76,951 ± 5,295 | 60,495.5 | **4.544 billion** (3.465–5.958 billion) |
-| Round 1,200 · original model | 78,546 ± 7,301 | 52,308 | 236.4 million (219.6–254.4 million) |
-| tetr-ai V2.0 · heuristic | 8,450 ± 270 | 5,956.5 | 696.1 million (614.5–777.6 million) |
+| Board | Round 1326 relative score | Paired 95% interval |
+|---|---:|---:|
+| 10×7 | 1.0047 | 0.9739–1.0373 |
+| 10×8 | 0.9811 | 0.9479–1.0160 |
+| 10×10 | 1.0891 | 1.0270–1.1556 |
+| 10×12 | 1.0616 | 0.9918–1.1361 |
+| 10×16 | 1.7033 | 1.5904–1.8274 |
+| 10×20 | 1.0174 | 0.9523–1.0917 |
+| **Six-height score** | **1.1201** | 1.0946–1.1465 |
 
-**On 10×10 boards**, the two models played the same 128 piece sequences. SE denotes the standard error of the mean. The heuristic played 1,000 independent games. All games ended naturally. The ratio of mean lines for round 1,500 to round 1,200 was 0.980 (95% CI 0.784–1.234). The interval is wide enough to include a decline.
+At each height we divide the weighted top-out rate per move of round 1500 by that of round 1326. Higher is better. The overall score is the geometric mean of the six ratios. The screening gain does not translate directly into lines cleared. We have no independent lifetime estimate for round 1326 yet, so round 1500 remains the default.
 
-**On 10×20 boards**, we estimated how many pieces each model can play from an empty board before topping out. We measured how often the stack grew high, then replayed those positions with different piece sequences to estimate how often the player failed to recover. The estimates use 32 independent groups for round 1,500 and 224 for round 1,200. The heuristic’s mean comes from 250 complete games.
+[How we designed the test (Chinese)](docs/weighted-pressure.md) · [Run the evaluator](scripts/evaluate_weighted.py) · [Recompute the scores](results/p024/data.md)
 
-**From pieces to lines.** Each piece adds four cells. Each cleared row removes ten. Multiply mean lifetime by 0.4 to approximate mean lines per game. The terminal board can retain at most 204 cells including overflow, so the conversion overstates the mean by at most 20.4 lines. The main uncertainty comes from estimating lifetime. We use the recorded line counts for the heuristic. Upstream tetr-ai checks for top-out before clearing lines, so its own reported score belongs to a different ruleset.
+## Can a T clear this row?
 
-The round 1,500 recovery model’s estimated mean lifetime was **19.22 times** the original model’s (95% CI 14.53–25.43) and **6.53 times** the heuristic’s direct mean (4.87–8.75). It recovered more often once the stack was high. These intervals describe evaluation uncertainty for the models we tested. We used one training seed.
+Both boards have a mean column height of 10.2, a peak of 15 and four holes. All ten of our previous geometry features match. Drop the same T in the same place. The board on the left clears a line. The one on the right is one cell short.
 
-**Weights.** The [round 1,500 model](models/p020-s101-r1500-avg.pt) runs by default. The [round 1,200 model](models/p013-s101-r1200-avg.pt) remains available with `--policy p013-s101-r1200-avg`. Both files contain averaged parameters. [Model IDs and SHA-256 checksums](models/index.json) · [v0.4.0 changes](CHANGELOG.md)
+![The orange T completes row 12 on the left. Column five is still empty on the right.](docs/media/clear-opportunities.svg)
 
-Three articles in Chinese tell the story behind these results.
+Try all seven shapes. **Five** have a way to clear a line and survive on the left, **two** on the right. When our new network compares placements, it gets that fraction for each resulting board. The next draw stays hidden.
 
-- [The original board value network](docs/technical-report.md) explains how the round 1,200 model scores placements and how it fared in the first capped games.
-- [Can the model recover when the board fills up?](docs/recovery-training.md) starts with two ways to place a J and follows the experiments that led us to change four of the parallel games.
-- [How long does a game last?](docs/h20-lifetime.md) works through an example using the recorded counts to estimate mean lifetime.
+The 79,409-parameter network trained from scratch for 1,200 rounds, followed by 300 rounds of recovery practice. At heights 10, 12, 16 and 20 we started 1, 2, 3 and 4 parallel games respectively from difficult positions. Round 1326 was 126 rounds into this second stage.
 
-## Watch a game
+[Finding the feature (Chinese)](docs/clear-opportunities.md) · [Try all seven shapes](https://au12321ua.github.io/TetrisRL/#boards) · [Training, results and commands](results/p024/README.md)
 
-![Round 1,500 on the left and tetr-ai V2.0 on the right, playing the same 56 pieces on 10×10 boards](docs/media/head-to-head.gif)
+## Earlier work
 
-Round 1,500 plays on the left and tetr-ai V2.0 on the right. Both get the same first 56 pieces on a 10×10 board (seed 900100). The clip shows how they play. The table above uses separate evaluation runs.
+On 10×20, the preprint estimated that deep restarts produced a mean lifetime **1.58×** that of simple restarts from the same parent network. A separate [long-game benchmark](https://au12321ua.github.io/TetrisRL/benchmark/) estimated **1.82 billion lines per game** for the default model (95% interval 1.39–2.38 billion).
 
-From a clone of this repository with Python 3.12 and [uv](https://docs.astral.sh/uv/), open a CPU demo with the following command. Press **Space** to pause or **R** to restart.
+[Preprint experiments and models](results/paper/README.md) · [First network](docs/technical-report.md) · [Recovery training](docs/recovery-training.md) · [Estimating lifetime](docs/h20-lifetime.md)
 
-```bash
-uv run --locked scripts/play.py --policy both --device cpu --seed 900100
-```
+## Acknowledgments and license
 
-The lockfile installs the CUDA build of PyTorch on Linux and Windows. For a smaller CPU install, use `uv venv`, then `uv pip install --torch-backend cpu --no-sources -e .` and replace `uv run --locked` with `uv run --no-sync`. For a headless demo, append `--max-pieces 56 --gif out/demo.gif`.
+Thanks to misakamm for [tetr-ai V2.0](https://github.com/misakamm/tetr-ai). We ported this player, adapted several board features and used its scores to rank the difficulty of each piece on a given board. [Contributors and porting notes](docs/credits.md)
 
-## Check the results and train a model
+Our code and released weights use the [MIT license](LICENSE). The port retains its [upstream copyright and license](THIRD_PARTY_NOTICES.md). The preprint is available under CC BY 4.0. [Cite this project](CITATION.cff)
 
-With just Python and NumPy installed, run `python scripts/recompute.py` from the repository root. Add `--json` for the individual comparisons. The [archived data](results/README.md) include complete games, long-game counts, fixed-position replays and training records.
-
-```bash
-uv run --locked scripts/train.py --smoke --output-dir out/smoke
-uv run --locked scripts/train.py --config configs/p013.json --output-dir out/base
-uv run --locked scripts/train.py --fork-from out/base/run.checkpoints --output-dir out/recovery
-```
-
-The first command runs two tiny CPU rounds. The next two run full training on Linux with CUDA and a C++17 compiler. The recovery run continues from your own full training checkpoint. The bundled inference weights lack the optimizer and replay buffer.
-
-[Installation and reproduction (Chinese)](docs/reproduction.md) · [Model registry](models/index.json)
-
-## Credits, citation and license
-
-Thanks to misakamm for [tetr-ai V2.0](https://github.com/misakamm/tetr-ai). Our port plays by the rules above. We also use its scoring to shortlist placements for training targets and borrow several board features. See [contributors, credits and porting details (Chinese)](docs/credits.md).
-
-**Preprint** · Xingyao Huang (2026). [Learning to Recover in Tetris via Rare-Event Sampling](https://zenodo.org/records/25405006). Zenodo · CC BY 4.0
-
-The paper compares ordinary training, simple restarts and deep restarts. The 19.22× figure above compares rounds 1,500 and 1,200. See the [reproduction guide](results/paper/README.md) for archive coverage and limitations.
+<details markdown="1">
+<summary>BibTeX for the preprint and software</summary>
 
 ```bibtex
 @misc{huang2026recover,
@@ -118,8 +73,6 @@ The paper compares ordinary training, simple restarts and deep restarts. The 19.
 }
 ```
 
-**Software** · Please cite the version you use and specify the model ID. See [CITATION.cff](CITATION.cff) or the [original v0.1.0 release](https://github.com/au12321ua/TetrisRL/releases/tag/v0.1.0).
-
 ```bibtex
 @software{tetrisrl2026,
   author  = {au12321ua},
@@ -130,4 +83,4 @@ The paper compares ordinary training, simple restarts and deep restarts. The 19.
 }
 ```
 
-The original code and released weights use the [MIT license](LICENSE). The port retains [tetr-ai’s copyright and MIT notice](THIRD_PARTY_NOTICES.md).
+</details>
