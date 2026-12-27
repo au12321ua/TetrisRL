@@ -2,9 +2,21 @@
 
 [中文详解](README.zh-CN.md) · [Round 1326 weights](../../models/p024-s101-r1326-avg.pt) · [Data and protocol](data.md) · [Sampling code](../../tetrisrl/experiments/weighted.py)
 
-One comparison looked decisive. On a 10×20 board, round 1326 scored **2.054 times** as high as round 1422. On fresh groups that gap shrank to **1.343 times**. Five comparisons in the shortlist had cleared a 1.5× threshold. All five kept their direction. None cleared it a second time.
+We used two simulation budgets to choose among 55 checkpoints from one training run. The first screen used 2.36 million moves per checkpoint. We retested the top six on fresh samples, then compared three finalists and two earlier models at 35.98 million moves each. We selected **round 1326**.
 
-P-024 produced a method for finding checkpoints worth testing again and a new network that counts opportunities to clear a line. We chose **round 1326** from one training run. Its final six-height screening score was just **0.76%** above round 1314, with a paired 95% ratio interval of **0.9842–1.0319**. We have no independent complete-game or lifetime result for either model. The [round 1500 recovery model](../../models/p020-s101-r1500-avg.pt) remains the default.
+Round 1326 scored **12.0% higher** across six board heights than the preprint’s **round 1500 deep-restart model**. The largest difference came on **10×16**, where the new network’s weighted top-out rate was **41.3% lower**. On 10×20 the score ratio was 1.0174 and the interval included 1, leaving the comparison unresolved.
+
+| Board | Round 1326 relative score | Paired 95% interval |
+|---|---:|---:|
+| 10×7 | 1.0047 | 0.9739–1.0373 |
+| 10×8 | 0.9811 | 0.9479–1.0160 |
+| 10×10 | 1.0891 | 1.0270–1.1556 |
+| 10×12 | 1.0616 | 0.9918–1.1361 |
+| 10×16 | 1.7033 | 1.5904–1.8274 |
+| 10×20 | 1.0174 | 0.9523–1.0917 |
+| **Six-height score** | **1.1201** | 1.0946–1.1465 |
+
+At each height we divide the weighted top-out rate per move of round 1500 by that of round 1326. Higher is better. The overall score is the geometric mean of the six ratios. The screening gain does not translate directly into lines cleared. We have no independent lifetime estimate for round 1326 yet, so round 1500 remains the default.
 
 ## Try it
 

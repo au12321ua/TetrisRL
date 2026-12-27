@@ -3,12 +3,14 @@
 import argparse
 import hashlib
 import json
+import re
 from pathlib import Path
 import shutil
 import sys
 import tomllib
 from xml.etree import ElementTree as ET
 
+import markdown
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -19,7 +21,7 @@ from scripts.recompute_p024 import recompute as screening_results
 from scripts.plot_p024 import render as screening_plot
 from scripts.recompute_recovery import checked_archive, read_json
 from tetrisrl.experiments.lifetime_streams import PIECES, Streams, configuration_key
-from tetrisrl.game.engine import PIECE_NAMES, ROTATIONS, Tetris, column_tops
+from tetrisrl.game.engine import MASKS, lock_rows, PIECE_NAMES, ROTATIONS, Tetris, column_tops
 
 SITE = ROOT / "site"
 RESULTS = ROOT / "results"
@@ -86,6 +88,68 @@ def recovery_replay(check_policy=False):
     return {"pieces": "".join(PIECE_NAMES[i] for i in pieces), "sides": sides}
 
 
+def example_boards():
+    """Find an immediate surviving clear if it exists. Show the same T on both boards."""
+    boards = []
+    for rows in read_json(SITE / "boards.json"):
+        game = Tetris(seed=900107, rows=rows, rules="project_rules_v2", randomizer="iid")
+        choices = {}
+        for piece, name in enumerate(PIECE_NAMES):
+            game.piece = piece
+            moves = {}
+            for rot, x in game.legal_placements():
+                result = lock_rows(rows, 10, MASKS[piece][rot], x, game.drop_row(rot, x))
+                if not result.terminal:
+                    moves[rot, x] = result
+            def key(action):
+                move = moves[action]
+                return len(move.cleared), sum(i * m.bit_count() for i, m in enumerate(move.placed))
+            best = max(moves, key=key)
+            chosen = (3, 6) if name == "T" else best
+            result = moves[chosen]
+            if bool(result.cleared) != bool(moves[best].cleared):
+                raise ValueError("The T example must show a clear whenever one is available")
+            def cell(r, c):
+                if (result.placed[r] >> c) & 1:
+                    return "p"
+                if (rows[r] >> c) & 1:
+                    return "c" if r in result.cleared else "b"
+                return "g" if name == "T" and (r, c) == (11, 4) else "e"
+            choices[name] = {"lines": len(result.cleared),
+                             "cells": "".join(cell(r, c) for r in range(20) for c in range(10))}
+        boards.append(choices)
+    return boards
+
+
+def build_stories(output, env):
+    """Render the two Chinese essays from the very same files as GitHub."""
+    for slug in ("weighted-pressure", "clear-opportunities"):
+        source = (ROOT / "docs" / (slug + ".md")).read_text(encoding="utf-8")
+        title = source.splitlines()[0][2:]
+        body = markdown.markdown(source, extensions=["extra", "sane_lists"])
+        def href(match):
+            path = match[1]
+            if path.startswith(BASE + "zh/"):
+                return 'href="../' + path.removeprefix(BASE + "zh/") + '"'
+            if path.startswith(("https:", "#")):
+                return match[0]
+            if path in ("weighted-pressure.md", "clear-opportunities.md"):
+                return f'href="../{path[:-3]}/"'
+            if path.startswith("../"):
+                path = path[3:]
+            else:
+                path = "docs/" + path
+            return f'href="{REPO}/blob/master/{path}"'
+        body = re.sub(r'href="([^"]+)"', href, body)
+        for src in re.findall(r'src="(media/[^"]+)"', body):
+            shutil.copyfile(ROOT / "docs" / src, output / "assets" / Path(src).name)
+        body = body.replace('src="media/', 'src="../../assets/')
+        dest = output / "zh" / slug
+        dest.mkdir(exist_ok=True, parents=True)
+        html = env.get_template("story.html").render(title=title, body=body, slug=slug)
+        (dest / "index.html").write_text(html, encoding="utf-8")
+
+
 def build(output):
     data = recompute(RESULTS)
     data["p024"] = screening_results(RESULTS / "p024")
@@ -114,7 +178,9 @@ def build(output):
     build_pieces(env, assets)
     env.filters["number"] = lambda n: f"{n:,.0f}"
     env.globals.update(base_url=BASE, repo=REPO, release=f"{REPO}/blob/v{version}/", version=version, models=models,
-                       current=current, p024=data["p024"], paper=data["paper"], replay=recovery_replay(), high=high, table=table, low=data["h10"]["summary"],
+                       current=current, boards=example_boards(), shapes={
+                           name: ROTATIONS[i][0].tolist() for i, name in enumerate(PIECE_NAMES)},
+                       p024=data["p024"], paper=data["paper"], replay=recovery_replay(), high=high, table=table, low=data["h10"]["summary"],
                        trials=data["continuations"], ratio=high["lifetime_ratios"]["r1500_over_tetr-ai_direct"])
     sitemap = ET.Element("urlset", xmlns="http://www.sitemaps.org/schemas/sitemap/0.9")
     for lang, prefix in ROUTES.items():
@@ -130,6 +196,9 @@ def build(output):
                 root=root, home=root + prefix, switch=root + ("" if zh else "zh/") + suffix,
                 unit=1e8 if zh else 1e9)
             (directory / "index.html").write_text(html, encoding="utf-8")
+    build_stories(output, env)
+    for slug in ("weighted-pressure", "clear-opportunities"):
+        ET.SubElement(ET.SubElement(sitemap, "url"), "loc").text = BASE + "zh/" + slug + "/"
     ET.ElementTree(sitemap).write(output / "sitemap.xml", encoding="utf-8", xml_declaration=True)
 
 

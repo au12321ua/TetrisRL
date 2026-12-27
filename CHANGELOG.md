@@ -2,11 +2,11 @@
 
 ## v0.4.0 · Weighted screening and the round 1326 model
 
-- [P-024](results/p024/README.md) adds a sampler that jointly stratifies boards and four-piece difficulty sequences. Use `scripts/evaluate_weighted.py` to run a group batch and `scripts/recompute_p024.py` to reconstruct selection from the archived measurements.
+- [Weighted screening](results/p024/README.md) adds a sampler that jointly stratifies boards and four-piece difficulty sequences. Use `scripts/evaluate_weighted.py` to run a group batch and `scripts/recompute_p024.py` to reconstruct selection from the archived measurements.
 - The [round 1326 network](models/p024-s101-r1326-avg.pt) adds a clear-opportunity feature and ten recovery slots across four heights. The two training configurations, start pools and 1,500 rounds of metrics accompany the inference weights.
-- [Linear player tests](results/p024/controls/README.md), [budget studies](results/p024/diagnostics/README.md), [all 55 checkpoint scores and paired comparisons](results/p024/data.md) and the bilingual site show the evidence behind the choice. Round 1326 has no independent lifetime result. The default four-slot policy and previous benchmarks are unchanged.
+- [Linear player tests](results/p024/controls/README.md), [budget studies](results/p024/diagnostics/README.md), [all 55 checkpoint scores and paired comparisons](results/p024/data.md) and the bilingual site show the evidence behind the choice. Round 1326 scored 12.0% higher across six heights than the round 1500 deep-restart model. It has no independent lifetime result. The default four-slot policy and previous benchmarks are unchanged.
 
-[中文报告](results/p024/README.zh-CN.md)介绍六高度加权评估和第 1326 轮模型，附 55 份快照初筛、换题复测、细筛、线性策略对照和训练数据。新模型仅完成开发选模，保留原默认模型及长局基准。
+[加权加压法](docs/weighted-pressure.md)和[消行机会](docs/clear-opportunities.md)讲述了评估方法与新特征的由来。[中文报告](results/p024/README.zh-CN.md)介绍六高度加权评估和第 1326 轮模型，附 55 份快照初筛、换题复测、细筛、线性策略对照和训练数据。新模型仅完成开发选模，保留原默认模型及长局基准。
 
 ## v0.3.0 · Preprint models and reproducibility
 

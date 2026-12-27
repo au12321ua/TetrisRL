@@ -810,6 +810,7 @@ dev = [
 site = [
     { name = "gymnasium" },
     { name = "jinja2" },
+    { name = "markdown" },
     { name = "numpy" },
 ]
 
@@ -829,6 +830,7 @@ dev = [{ name = "pytest", specifier = ">=9.2.0" }]
 site = [
     { name = "gymnasium", specifier = ">=1.4.0" },
     { name = "jinja2", specifier = ">=3.1.6" },
+    { name = "markdown", specifier = ">=3.8" },
     { name = "numpy", specifier = ">=2.5.4" },
 ]
 

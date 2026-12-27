@@ -1,6 +1,6 @@
 # Choosing a screening budget
 
-[Back to P-024](../README.md) · [Checkpoint selection data](../data.md)
+[Back to checkpoint selection](../README.md) · [Checkpoint selection data](../data.md)
 
 These two development studies used earlier networks. The labels `m` and `t` identify four and ten restart slots respectively, followed by the training round. All six averaged checkpoints came from one parent run, seed 101. The studies target uniform IID draws on ten columns under `project_rules_v2`, with straight drops, no preview and no hold.
 

@@ -1,4 +1,4 @@
-# Recomputing the P-024 checkpoint choice
+# Recomputing the checkpoint choice
 
 [Study and results](README.md) · [Protocol](protocol.json) · [NumPy implementation](../../scripts/recompute_p024.py)
 
@@ -21,7 +21,7 @@ A **group** is one independently simulated population, starting from empty board
 | [fine.csv](fine.csv) | 2,480 | Five models × 496 new groups, including the extra eight groups per model at height 20 |
 | [protocol.json](protocol.json) | | Simulation settings, bootstrap keys, model IDs and SHA-256 hashes, timings and original audit totals |
 
-Both CSVs use `height`, `model` and `group` as identifiers. A numeric model label identifies an averaged P-024 checkpoint by round. The two controls `old4` and `old10` are the earlier four- and ten-restart-slot networks at round 1,500. The two bundled weights used here are [old4](../../models/p020-s101-r1500-avg.pt) and [1326](../../models/p024-s101-r1326-avg.pt). The protocol lists digests for all 57 weights under `snapshots`. In all arrays indexed by height, the order is 7, 8, 10, 12, 16, 20.
+Both CSVs use `height`, `model` and `group` as identifiers. A numeric model label identifies an averaged checkpoint by round. The two controls `old4` and `old10` are the earlier four- and ten-restart-slot networks at round 1,500. The two bundled weights used here are [old4](../../models/p020-s101-r1500-avg.pt) and [1326](../../models/p024-s101-r1326-avg.pt). The protocol lists digests for all 57 weights under `snapshots`. In all arrays indexed by height, the order is 7, 8, 10, 12, 16, 20.
 
 The **rate** for a group over a window is the sum of the weights of all particles that top out during the window, divided by the number of moves in that window. Each population carries total weight one at every move. A particle starts again on an empty board after a top-out. In particular, the rate counts repeated top-outs rather than the fraction of particles that ever failed.
 
@@ -34,7 +34,7 @@ For example, the first height-7 group for `old4` has main-window rate approximat
 ## Following the decision
 
 1. For each model and height, average the rates across groups. Divide the corresponding `old4` average by that average. Take the geometric mean of these six ratios for the score. Higher scores indicate lower weighted top-out rates relative to `old4`.
-2. Pick the six highest-scoring P-024 rounds from 55. Retest all six and both controls. Carry forward the three highest-scoring rounds on the fresh groups. In the JSON, `screen.initial_scores` includes all snapshots and the controls. The split and deletion checks in `screen.initial` are restricted to those six candidates. The `flags` list revisits every height-specific ratio of at least 1.5 between two of the six. Its `wins` count is the number of fresh groups where the numerator model had a lower rate.
+2. Pick the six highest-scoring rounds from 55. Retest all six and both controls. Carry forward the three highest-scoring rounds on the fresh groups. In the JSON, `screen.initial_scores` includes all snapshots and the controls. The split and deletion checks in `screen.initial` are restricted to those six candidates. The `flags` list revisits every height-specific ratio of at least 1.5 between two of the six. Its `wins` count is the number of fresh groups where the numerator model had a lower rate.
 3. Use fresh groups again for the fine screen. For each height sample its group IDs with replacement, preserving all five model columns. Recompute all scores and each model's minimum across heights in every draw. Use 10,000 draws and the 2.5th and 97.5th percentiles. To reproduce the random indices use NumPy's `default_rng(SeedSequence(242330000, spawn_key=(1, height)))` and `integers(n, size=(10000, n))`, with `n` the group count for that comparison.
 4. Compare candidate minima with the highest observed candidate minimum. Keep the leader and anyone whose paired ratio interval includes one, then choose the highest point score among those eligible. Both controls remain outside the candidate set.
 5. Start with height-20 groups 0–7. Add groups 8–15 if height 20 is the chosen model's weakest height or omitting it changes the choice. The latter condition triggered. `first8` and `extra8` reuse the same five lower heights. `primary` uses all 16 groups at height 20. `warm256` uses the later window on the same trajectories. The separate `base_halves` and `final_halves` split the groups at **every** height.

@@ -1,6 +1,6 @@
 # 安装、训练和复现
 
-[P-024 六高度加权评估和第 1326 轮模型](../results/p024/README.zh-CN.md)包含训练、复放样例及独立验收的边界。用 `python scripts/recompute_p024.py` 从分组数据复算 55 份快照的筛选，用 `python scripts/recompute_p024_controls.py` 单独核对四种线性策略。两项复算仅需 Python 和 NumPy。
+[六高度加权评估和第 1326 轮模型](../results/p024/README.zh-CN.md)包含训练、复放样例及独立验收的边界。用 `python scripts/recompute_p024.py` 从分组数据复算 55 份快照的筛选，用 `python scripts/recompute_p024_controls.py` 单独核对四种线性策略。两项复算仅需 Python 和 NumPy。
 
 [论文实验与命令](../results/paper/README.md)涵盖第 1500 轮常规续训 A、简单重启 B 和深度重启 C。运行 `python scripts/recompute_paper.py` 可单独复算这组比较。以下为原版基准。
 

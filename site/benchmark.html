@@ -11,7 +11,7 @@
     <img class="block-o" src="{{ root }}assets/piece-o.svg" alt="">
   </div>
   <div class="wrap">
-    <h1>{% if zh %}IID 俄罗斯方块 <span>AI 基准测试</span>{% else %}IID Tetris AI benchmark{% endif %}</h1>
+    <h1>{% if zh %}早期基准测试 <span>第 1500 轮</span>{% else %}Earlier benchmark · Round 1500{% endif %}</h1>
     <p class="lead">{{ t('How many lines can a Tetris AI clear with no preview? On a 10×20 board, we estimate','在无预览的 10×20 棋盘上，俄罗斯方块 AI 每局能消多少行？TetrisRL 第 1500 轮模型估计平均消行') }}
       <strong>{{ mean(best.estimate) }}</strong>{{ t(' lines per game for TetrisRL at round 1,500. Our tetr-ai V2.0 port averaged','行，同规则下的 tetr-ai V2.0 移植版实测平均消行') }}
       <strong>{{ direct.mean_lines.estimate|number }}</strong> {{ t('lines across 250 complete games.','行，共 250 局。') }}
@@ -25,13 +25,14 @@
     <a href="#method">{{ t('Estimation method','估计方法') }}</a>
     <a href="#complete">10×10 · {{ t('Complete games','完整对局') }}</a>
     <a href="#history">{{ t('Published results','历史成绩') }}</a>
+    <a href="#replay">{{ t("Replay","险局回放") }}</a>
     <a href="#verify">{{ t('Verify the numbers','复算成绩') }}</a>
   </aside>
   <article>
     <section id="results">
       <h2>{{ t('10×20 mean lines cleared','10×20 平均消行') }}</h2>
-      <p>{{ t('Each shape has probability 1/7 on every draw, independent of past draws. Players see only the board and the current piece. No hold, no preview. They choose an orientation and column, then drop straight down. Four hidden rows allow spawning. Full rows clear before top-out, and the final clear counts.',
-        '七种方块独立等概率出现，每种概率为 1/7。只能看当前块和盘面，无暂存、无预览，选定朝向和列后从顶部直落。另有四行隐藏出生区。先消行，再判越界，最后一步的消行计入成绩。') }}</p>
+      <p>{{ t('With IID draws each shape has probability 1/7 on every draw, independent of past draws. Players see only the board and the current piece. No hold, no preview. They choose an orientation and column, then drop straight down. Four hidden rows allow spawning. Full rows clear before top-out, and the final clear counts.',
+        '七种方块独立等概率出现（IID），每种概率为 1/7。只能看当前块和盘面，无暂存、无预览，选定朝向和列后从顶部直落。另有四行隐藏出生区。先消行，再判越界，最后一步的消行计入成绩。') }}</p>
       <table>
         <thead><tr><th>{{ t('Player','策略') }}</th><th>{{ t('Mean lines','平均消行') }}</th>
           <th>{{ t('95% interval','95% 区间') }}</th><th>{{ t('Sample','样本') }}</th></tr></thead>
@@ -134,4 +135,17 @@
     </section>
   </article>
 </div>
+<section class="wrap split archive-view">
+  <div><h2>{{ t('A game in 17 pieces','十七手险局回放') }}</h2>
+    <details id="example" open>
+      <summary>{{ t('Why the sixth piece matters','第六块 J 的两种落法') }}</summary>
+      <p>{{ t('In the replay, both networks start at mean column height 12.2. The older model places the J vertically. The new one lays it flat. By piece 17, the new model has left a well for the I and clears four rows. Its mean height falls to 7.5. The older model stays at 13.5.',
+      '回放从均高 12.2 的同一盘面开始。第 1200 轮模型竖放 J，第 1500 轮模型横放。到第 17 块时，后者留出了深井，竖放 I 一次消四行，均高降到 7.5。前者的均高仍有 13.5。') }}</p>
+      <p>{{ t('This selected example illustrates a decision. Striped cells belong to the starting board. The counters show lines cleared since the replay began.',
+      '这是特意挑选的示例。带斜纹的格子来自初始盘面，计数器只统计回放期间的消行。') }}</p>
+      <a class="link" href="{{ release }}results/recovery/README.md">{{ t('Recorded starting position','起点和发块记录') }} {{ icon('up') }}</a>
+    </details>
+  </div>
+    {% include "replay.html" %}
+</section>
 {% endblock %}
