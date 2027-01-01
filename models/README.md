@@ -14,6 +14,12 @@ All seven files are parameter averages for inference. The default demonstration 
 | 险局对照 · Ordinary continuation | 64 | 79,345 | [第 1500 轮](p013-s101-r1500-avg.pt) | [普通续训](../configs/ordinary.json) | [论文 A 组](../results/paper/README.md) |
 | 三组共同起点 · Base network | 64 | 79,345 | [第 1200 轮](p013-s101-r1200-avg.pt) | [基础训练](../configs/p013.json) | [首版报告](../docs/technical-report.md) |
 
+## v0.5.0 下载 · Downloads
+
+[256D · 1104](https://github.com/au12321ua/TetrisRL/releases/download/v0.5.0/p030-s101-r1104-avg.pt) · [128D · 1200](https://github.com/au12321ua/TetrisRL/releases/download/v0.5.0/p029-s101-r1200-avg.pt) · [复算包 · Evaluation data and script](https://github.com/au12321ua/TetrisRL/releases/download/v0.5.0/network-width-results-v0.5.0.zip) · [SHA256SUMS](https://github.com/au12321ua/TetrisRL/releases/download/v0.5.0/SHA256SUMS)
+
+在同一目录下载上述四个文件后，可运行 `sha256sum -c SHA256SUMS` 核对附件。The release weights are identical to the files in this repository.
+
 ## 运行 · Run
 
 在仓库根目录按[安装说明](../docs/reproduction.md)准备环境。把文件名去掉 `.pt` 后作为 `--policy` 的值。也可以用 `--checkpoint` 指定本地文件。两种方法只选一种。下例都使用 CPU。

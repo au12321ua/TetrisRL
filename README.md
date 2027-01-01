@@ -36,14 +36,14 @@ The [article index](docs/README.md) includes Chinese essays on [network width](d
 
 We thank misakamm for [tetr-ai V2.0](https://github.com/misakamm/tetr-ai). [Credits](docs/credits.md) · [MIT license for original code and weights](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 
-Use the [release citation](CITATION.cff) for the published version below. The wider networks are part of the [unreleased changes](CHANGELOG.md).
+[Release v0.5.0](https://github.com/au12321ua/TetrisRL/releases/tag/v0.5.0) includes both inference checkpoints, the evaluation archive and SHA-256 checksums. See the [software citation](CITATION.cff) and [changelog](CHANGELOG.md).
 
 ```bibtex
-@software{tetrisrl2026,
+@software{tetrisrl2027,
   author  = {au12321ua},
   title   = {TetrisRL: a self-play value network for straight-drop Tetris},
-  year    = {2026},
+  year    = {2027},
   url     = {https://github.com/au12321ua/TetrisRL},
-  version = {0.4.0}
+  version = {0.5.0}
 }
 ```

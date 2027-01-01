@@ -36,14 +36,14 @@ uv run --locked scripts/play.py --policy p030-s101-r1104-avg --height 20 --seed 
 
 感谢 misakamm 开源 [tetr-ai V2.0](https://github.com/misakamm/tetr-ai)。[贡献者与移植说明](docs/credits.md) · [原创代码和权重的 MIT 许可](LICENSE) · [第三方声明](THIRD_PARTY_NOTICES.md)
 
-下方的[软件引用](CITATION.cff)对应已发布版本。两份宽网络属于[尚未发布的改动](CHANGELOG.md)。
+[v0.5.0 发布页](https://github.com/au12321ua/TetrisRL/releases/tag/v0.5.0)提供两份新模型的推理权重、评估复算包和 SHA-256 校验值。另见[软件引用](CITATION.cff)和[更新记录](CHANGELOG.md)。
 
 ```bibtex
-@software{tetrisrl2026,
+@software{tetrisrl2027,
   author  = {au12321ua},
   title   = {TetrisRL: a self-play value network for straight-drop Tetris},
-  year    = {2026},
+  year    = {2027},
   url     = {https://github.com/au12321ua/TetrisRL},
-  version = {0.4.0}
+  version = {0.5.0}
 }
 ```

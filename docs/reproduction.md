@@ -39,7 +39,7 @@ uv run --locked scripts/play.py --policy p013-s101-r1200-avg --height 20
 uv run --locked scripts/evaluate.py --policy both --preset quick --output out/quick.json
 ```
 
-观战和 `quick` 里的 `both` 会选择[模型索引](../models/index.json)中的推荐项与 tetr-ai 同场。v0.4.0 继续默认使用第 1500 轮深度重启模型 C。自己的平均快照用 `--checkpoint out/base/run.snapshots/average-001200.pt` 代替 `--policy both`。按空格暂停，R 重开，Esc 退出。
+观战和 `quick` 里的 `both` 会选择[模型索引](../models/index.json)中的推荐项与 tetr-ai 同场。v0.5.0 继续默认使用第 1500 轮深度重启模型 C。自己的平均快照用 `--checkpoint out/base/run.snapshots/average-001200.pt` 代替 `--policy both`。按空格暂停，R 重开，Esc 退出。
 
 ## 训练、分叉和断点恢复
 
