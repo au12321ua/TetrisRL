@@ -1,0 +1,19 @@
+{
+  "parent_round": 300,
+  "rounds": 1200,
+  "gate_starts": "results/training/starts.npz",
+  "gate_starts_sha256": "e6c1dfff3311216c0855b8ef30d972e89eeea76a1d52bb2cce5f51ddf245f424",
+  "gate_slots": 6,
+  "gate_cap": 256,
+  "gate_multi_starts": "configs/p024-starts",
+  "gate_multi_starts_sha256": {
+    "12": "45a4b6a36bbd0c2597608446875b68c50a00267da0027f677ae0a4654b0d2470",
+    "16": "04da16c504702a3ed8f76d6b265c5d235021dccdc5b4bfaa03b5acc1a58df8d7"
+  },
+  "parent_configs": {
+    "128": "configs/p029.json",
+    "256": "configs/p030.json"
+  },
+  "gate_mid_starts": "configs/wide-h20-mid.npz",
+  "gate_mid_starts_sha256": "bd3355bd11c13a1777fac8a4c9fcaf947af1396d139c9a18c61c4cc2c94f628e"
+}

@@ -25,6 +25,8 @@ class MultiHeightRollout:
         danger_slots = danger_settings.danger_slot_counts() if danger_settings is not None else {}
         gate_slots = getattr(danger_settings, "gate_slots", 0)
         multi = getattr(danger_settings, "gate_multi_starts", None)
+        mid = getattr(danger_settings, "gate_mid_starts", None)
+        allocations = gate_plan.WIDE_SLOTS if mid else gate_plan.SLOTS
         if gate_slots and (danger_slots or 20 not in self.heights):
             raise ValueError("gate starts require height 20 and no danger slots")
         if gate_slots and any(seed in GATE_GAME_SEEDS for seed in seeds):
@@ -39,9 +41,9 @@ class MultiHeightRollout:
             options = {"danger_slots": danger_slots.get(height, 0), "danger_settings": danger_settings}
             if height == 20 and gate_slots:
                 options.update(gate_slots=gate_slots, gate_starts=danger_settings.gate_starts,
-                               gate_cap=danger_settings.gate_cap)
-            if multi and height in gate_plan.SLOTS:
-                options.update(gate_slots=gate_plan.SLOTS[height], gate_starts=Path(multi) / f"h{height}.npz",
+                               gate_cap=danger_settings.gate_cap, mid_path=mid)
+            if multi and height in allocations:
+                options.update(gate_slots=allocations[height], gate_starts=Path(multi) / f"h{height}.npz",
                                gate_cap=danger_settings.gate_cap)
             if state is not None and len(state["groups"][height]["slots"]) != slots // len(self.heights):
                 raise ValueError(f"resident slot count at height {height} differs from checkpoint")
@@ -62,7 +64,8 @@ class MultiHeightRollout:
         for height, resident in self.groups.items():
             finished, data, timing = resident.collect(predictor, steps, epsilon)
             if self.monitor:
-                timing["recovery"] = recovery_counts(data, finished, self.pending[height])
+                timing["recovery"] = recovery_counts(data, finished, self.pending[height],
+                                                     mid=bool(resident.gate and resident.gate.mid_sha256))
             episodes.extend(finished)
             chunks.append(data)
             by_height[str(height)] = {"transitions": len(data["x"]), "games_finished": len(finished),

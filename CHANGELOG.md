@@ -1,5 +1,10 @@
 # TetrisRL
 
+## Unreleased · Research and wider networks
+
+- Added [128D and 256D models](models/README.md), training configurations and [grouped measurements](results/network-width/README.md). Deep restarts remain the default.
+- Added [small-board reproduction](papers/occupancy-measures/README.md), a [research index](docs/README.md) and bilingual navigation for the site.
+
 ## v0.4.0 · Weighted screening and the round 1326 model
 
 - [Weighted screening](results/p024/README.md) adds a sampler that jointly stratifies boards and four-piece difficulty sequences. Use `scripts/evaluate_weighted.py` to run a group batch and `scripts/recompute_p024.py` to reconstruct selection from the archived measurements.

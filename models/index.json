@@ -29,7 +29,9 @@
       "license": "MIT",
       "h10_protocol": "results/h10-complete/protocol.json",
       "h20_protocol": "results/h20-lifetime/protocol.json",
-      "recovery_protocol": "results/recovery/protocol.json"
+      "recovery_protocol": "results/recovery/protocol.json",
+      "token_width": 64,
+      "bytes": 331511
     },
     "p020-s101-r1500-avg": {
       "file": "p020-s101-r1500-avg.pt",
@@ -62,7 +64,8 @@
       "recovery_protocol": "results/recovery/protocol.json",
       "parent_model": "p013-s101-r1200-avg",
       "training_record": "results/training/run.json",
-      "bytes": 331511
+      "bytes": 331511,
+      "token_width": 64
     },
     "p013-s101-r1500-avg": {
       "file": "p013-s101-r1500-avg.pt",
@@ -94,7 +97,8 @@
       "h20_protocol": "results/paper/A.json",
       "recovery_protocol": "results/paper/models.json",
       "parent_model": "p013-s101-r1200-avg",
-      "bytes": 331511
+      "bytes": 331511,
+      "token_width": 64
     },
     "p025-s101-r1500-avg": {
       "file": "p025-s101-r1500-avg.pt",
@@ -127,7 +131,8 @@
       "recovery_protocol": "results/paper/models.json",
       "parent_model": "p013-s101-r1200-avg",
       "bytes": 331511,
-      "training_record": "results/paper/training-summary.json"
+      "training_record": "results/paper/training-summary.json",
+      "token_width": 64
     },
     "p024-s101-r1326-avg": {
       "file": "p024-s101-r1326-avg.pt",
@@ -157,7 +162,72 @@
       "license": "MIT",
       "bytes": 331831,
       "screening_protocol": "results/p024/protocol.json",
-      "evaluation_status": "development_screen_only"
+      "evaluation_status": "development_screen_only",
+      "token_width": 64
+    },
+    "p029-s101-r1200-avg": {
+      "file": "p029-s101-r1200-avg.pt",
+      "name": "128D · Twelve-slot recovery",
+      "route": "P-029",
+      "architecture": "spatial_geom10q",
+      "training_seed": 101,
+      "round": 1200,
+      "weights": "parameter_average",
+      "encoding_version": 1,
+      "board_features_encoding_version": 2,
+      "rules": "project_rules_v2",
+      "piece_source": "iid",
+      "board_width": 10,
+      "training_heights": [
+        7,
+        8,
+        10,
+        12,
+        16,
+        20
+      ],
+      "parameters": 292849,
+      "report": "results/network-width/README.md",
+      "config": "configs/wide-mixed.json",
+      "sha256": "def8923b752734f6613f8bb91b816666c75632bff9bafe2fba29c81980132d3e",
+      "license": "MIT",
+      "bytes": 1185591,
+      "evaluation_status": "paired_development_screen",
+      "token_width": 128,
+      "lifetime_evaluation": "results/network-width/README.md",
+      "screening_protocol": "results/network-width/protocol.json"
+    },
+    "p030-s101-r1104-avg": {
+      "file": "p030-s101-r1104-avg.pt",
+      "name": "256D · Twelve-slot recovery",
+      "route": "P-030",
+      "architecture": "spatial_geom10q",
+      "training_seed": 101,
+      "round": 1104,
+      "weights": "parameter_average",
+      "encoding_version": 1,
+      "board_features_encoding_version": 2,
+      "rules": "project_rules_v2",
+      "piece_source": "iid",
+      "board_width": 10,
+      "training_heights": [
+        7,
+        8,
+        10,
+        12,
+        16,
+        20
+      ],
+      "parameters": 1137521,
+      "report": "results/network-width/README.md",
+      "config": "configs/wide-mixed.json",
+      "sha256": "62a0e8592836bbe5bbf6458c0b2ed2aa02a54a57c03d5c0020da64a408e19527",
+      "license": "MIT",
+      "bytes": 4564407,
+      "evaluation_status": "paired_development_screen",
+      "token_width": 256,
+      "lifetime_evaluation": "results/network-width/README.md",
+      "screening_protocol": "results/network-width/protocol.json"
     }
   }
 }

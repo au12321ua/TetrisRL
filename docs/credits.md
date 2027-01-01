@@ -11,7 +11,7 @@
 
 P-011 移植了上游 `LookaheadMode::None` 的单块固定评分。它保留原 V2.0 的整数权重、井深分段、底部轮廓匹配分数和同分顺序，并按字母映射上游 `IJLOSTZ` 与本项目 `IOTSZJL` 的方块编号。形状适配分采用原代码对六种非 I 块求和的行为。逐格 Python 实现和原生 C++ 实现均使用本项目的候选与结算，原生对局与模型共用 NumPy iid 发块协议。tetr-ai 在本项目中优先选择自然终局以外的落点。所有候选均为终局时，本项目继续用相同的整数评分与同分键选最优，保留这一步的实际消行。[逐格实现](../tetrisrl/baselines/tetrai.py) · [原生实现](../tetrisrl/native/cpp/tetrai.cpp)
 
-上游规则锁定后先判越界，再消行，发块用其 PCG 实现。本项目的 `project_rules_v2` 先消行再判越界，允许靠消行把露出顶线的格子救回。首发限长评估与固定险局实验在同组内共用发块序列。新版首页采用的 tetr-ai 完整对局独立采集。上游自报数据对应自己的规则和种子。[上游规则与 RNG](https://raw.githubusercontent.com/misakamm/tetr-ai/b336d5dc36f957d0e20613bcc286cd8efc21f906/README.md) · [本项目评估协议](../results/README.md)
+上游规则锁定后先判越界，再消行，发块用其 PCG 实现。本项目的 `project_rules_v2` 先消行再判越界，允许靠消行把露出顶线的格子救回。首发限长评估与固定险局实验在同组内共用发块序列。基准页采用的 tetr-ai 完整对局独立采集。上游自报数据对应自己的规则和种子。[上游规则与 RNG](https://raw.githubusercontent.com/misakamm/tetr-ai/b336d5dc36f957d0e20613bcc286cd8efc21f906/README.md) · [本项目评估协议](../results/README.md)
 
 tetr-ai 对主路线有三项直接贡献。
 

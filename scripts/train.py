@@ -26,13 +26,13 @@ def parse_args(argv=None):
     run.add_argument("--smoke", action="store_true", help="train for two tiny rounds on the CPU using separate seeds")
     run.add_argument("--resume", type=Path, help="resume a full checkpoint, latest.json, or run.checkpoints directory")
     run.add_argument("--fork-from", type=Path, help="fork an ordinary full checkpoint into a new recovery run")
-    parser.add_argument("--restart", choices=("ordinary", "simple", "deep", "p024"),
-                        help="continuation protocol for --fork-from (default: deep, p024 uses ten slots at four heights)")
+    parser.add_argument("--restart", choices=("ordinary", "simple", "deep", "p024", "wide"),
+                        help="protocol for --fork-from (default: deep, p024 uses ten recovery slots, wide uses twelve)")
     parser.add_argument("--gate-starts", type=Path, help="override the bundled training-only NPZ for a fork")
-    parser.add_argument("--gate-slots", type=int, help="number of recovery slots at height 20 (default: 4)")
+    parser.add_argument("--gate-slots", type=int, help="number of recovery slots at height 20 (wide: 6, others: 4)")
     parser.add_argument("--gate-cap", type=int, help="maximum moves in a recovery segment (default: 256)")
     parser.add_argument("--output-dir", type=Path, help="directory for the report, checkpoints, and model snapshots")
-    parser.add_argument("--rounds", type=int, help="cumulative round limit (default for a fork: 300 more rounds)")
+    parser.add_argument("--rounds", type=int, help="cumulative round limit (wide fork: 900 more rounds, others: 300)")
     parser.add_argument("--device", help="override the configured device (cpu, cuda, cuda:N, or auto)")
     parser.add_argument("--tensorboard", action="store_true", help="write TensorBoard logs under the output directory")
     parser.add_argument("--checkpoint-seconds", type=float, default=300,
@@ -55,12 +55,19 @@ def parse_args(argv=None):
                     raise ValueError("a fork requires a new --output-dir")
                 output = args.output_dir / "run.json"
                 filename = {"simple": "simple.json", "ordinary": "ordinary.json",
-                            "p024": "p024-mixed.json"}.get(args.restart, "p020.json")
+                            "p024": "p024-mixed.json", "wide": "wide-mixed.json"}.get(args.restart, "p020.json")
                 recovery = json.loads((ROOT / "configs" / filename).read_text(encoding="utf-8"))
                 training["rounds"] = saved["round"] + recovery["rounds"] - recovery["parent_round"]
-                if args.restart == "p024":
+                if args.restart == "wide":
+                    if str(training.get("token_width")) not in recovery["parent_configs"]:
+                        raise ValueError("--restart wide requires a 128D or 256D checkpoint")
+                    mid = ROOT / recovery["gate_mid_starts"]
+                    if sha256_file(mid) != recovery["gate_mid_starts_sha256"]:
+                        raise ValueError("bundled middle gate starts SHA-256 mismatch")
+                    training["gate_mid_starts"] = str(mid.resolve())
+                if args.restart in ("p024", "wide"):
                     if training["arch"] != OPPORTUNITY_ARCH:
-                        raise ValueError("--restart p024 requires an ordinary spatial_geom10q checkpoint")
+                        raise ValueError(f"--restart {args.restart} requires an ordinary spatial_geom10q checkpoint")
                     pools = ROOT / recovery["gate_multi_starts"]
                     for height, expected in recovery["gate_multi_starts_sha256"].items():
                         if sha256_file(pools / f"h{height}.npz") != expected:

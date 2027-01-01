@@ -1,0 +1,168 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 562" width="680" height="562" role="img" aria-labelledby="title desc">
+  <title id="title">第 300 轮后加入险局练习的两次对照</title>
+  <desc id="desc">横轴为训练轮次，纵轴为压力分相对各自第 300 轮的倍数。64 和 128 维在高 20 上普通自玩时都出现回落，加入专项后整体高于普通自玩。折线仅连接粗测点，未画抽样区间。</desc>
+  <rect width="680" height="562" fill="#fffcf3"/>
+  <g font-family="system-ui, sans-serif" font-size="20" fill="#201a28">
+    <path d="M116 25h48" stroke="#201a28" stroke-width="4" stroke-dasharray="8 5"/>
+    <text x="176" y="32">普通自玩</text>
+    <path d="M340 25h48" stroke="#c74909" stroke-width="4"/>
+    <text x="400" y="32">加入险局练习</text>
+    <text x="174" y="81" text-anchor="middle" font-weight="600">64 维 · 高 16</text>
+    <path d="M44 252h260" stroke="#e0d7c6" stroke-width="1.4"/>
+    <text x="34" y="258" text-anchor="end">0</text>
+    <path d="M44 198h260" stroke="#9a8c7e" stroke-width="1.4"/>
+    <text x="34" y="204" text-anchor="end">1</text>
+    <path d="M44 144h260" stroke="#e0d7c6" stroke-width="1.4"/>
+    <text x="34" y="150" text-anchor="end">2</text>
+    <text x="104.0" y="279" text-anchor="middle">300</text>
+    <text x="204.0" y="279" text-anchor="middle">450</text>
+    <text x="304.0" y="279" text-anchor="middle">600</text>
+    <path d="M104.0 252v-156" stroke="#b57912" stroke-width="2" stroke-dasharray="3 4"/>
+    <polyline points="44,217.24 64,196.89 84,193.17 104,198.00 124,206.33 144,205.00 164,208.79 184,216.29 204,220.61 224,231.14 244,225.70 264,231.94 284,227.14 304,224.52" fill="none" stroke="#201a28" stroke-width="3" stroke-linejoin="round" stroke-dasharray="7 5"/>
+    <circle cx="44" cy="217.24" r="3.7" fill="#201a28"/>
+    <circle cx="64" cy="196.89" r="3.7" fill="#201a28"/>
+    <circle cx="84" cy="193.17" r="3.7" fill="#201a28"/>
+    <circle cx="104" cy="198.00" r="3.7" fill="#201a28"/>
+    <circle cx="124" cy="206.33" r="3.7" fill="#201a28"/>
+    <circle cx="144" cy="205.00" r="3.7" fill="#201a28"/>
+    <circle cx="164" cy="208.79" r="3.7" fill="#201a28"/>
+    <circle cx="184" cy="216.29" r="3.7" fill="#201a28"/>
+    <circle cx="204" cy="220.61" r="3.7" fill="#201a28"/>
+    <circle cx="224" cy="231.14" r="3.7" fill="#201a28"/>
+    <circle cx="244" cy="225.70" r="3.7" fill="#201a28"/>
+    <circle cx="264" cy="231.94" r="3.7" fill="#201a28"/>
+    <circle cx="284" cy="227.14" r="3.7" fill="#201a28"/>
+    <circle cx="304" cy="224.52" r="3.7" fill="#201a28"/>
+    <polyline points="104,198.00 124,210.21 144,214.91 164,205.87 184,201.94 204,194.32 224,180.33 244,169.37 264,178.05 284,186.27 304,172.69" fill="none" stroke="#c74909" stroke-width="3" stroke-linejoin="round"/>
+    <circle cx="104" cy="198.00" r="3.7" fill="#c74909"/>
+    <circle cx="124" cy="210.21" r="3.7" fill="#c74909"/>
+    <circle cx="144" cy="214.91" r="3.7" fill="#c74909"/>
+    <circle cx="164" cy="205.87" r="3.7" fill="#c74909"/>
+    <circle cx="184" cy="201.94" r="3.7" fill="#c74909"/>
+    <circle cx="204" cy="194.32" r="3.7" fill="#c74909"/>
+    <circle cx="224" cy="180.33" r="3.7" fill="#c74909"/>
+    <circle cx="244" cy="169.37" r="3.7" fill="#c74909"/>
+    <circle cx="264" cy="178.05" r="3.7" fill="#c74909"/>
+    <circle cx="284" cy="186.27" r="3.7" fill="#c74909"/>
+    <circle cx="304" cy="172.69" r="3.7" fill="#c74909"/>
+    <circle cx="104.0" cy="198" r="5.5" fill="#ffcf37" stroke="#201a28" stroke-width="1.5"/>
+    <text x="509" y="81" text-anchor="middle" font-weight="600">64 维 · 高 20</text>
+    <path d="M379 252h260" stroke="#e0d7c6" stroke-width="1.4"/>
+    <text x="369" y="258" text-anchor="end">0</text>
+    <path d="M379 198h260" stroke="#9a8c7e" stroke-width="1.4"/>
+    <text x="369" y="204" text-anchor="end">1</text>
+    <path d="M379 144h260" stroke="#e0d7c6" stroke-width="1.4"/>
+    <text x="369" y="150" text-anchor="end">2</text>
+    <text x="439.0" y="279" text-anchor="middle">300</text>
+    <text x="539.0" y="279" text-anchor="middle">450</text>
+    <text x="639.0" y="279" text-anchor="middle">600</text>
+    <path d="M439.0 252v-156" stroke="#b57912" stroke-width="2" stroke-dasharray="3 4"/>
+    <polyline points="379,231.77 399,221.64 419,197.64 439,198.00 459,208.04 479,226.11 499,243.46 519,247.09 539,250.89 559,250.91 579,250.86 599,250.43 619,249.78 639,250.93" fill="none" stroke="#201a28" stroke-width="3" stroke-linejoin="round" stroke-dasharray="7 5"/>
+    <circle cx="379" cy="231.77" r="3.7" fill="#201a28"/>
+    <circle cx="399" cy="221.64" r="3.7" fill="#201a28"/>
+    <circle cx="419" cy="197.64" r="3.7" fill="#201a28"/>
+    <circle cx="439" cy="198.00" r="3.7" fill="#201a28"/>
+    <circle cx="459" cy="208.04" r="3.7" fill="#201a28"/>
+    <circle cx="479" cy="226.11" r="3.7" fill="#201a28"/>
+    <circle cx="499" cy="243.46" r="3.7" fill="#201a28"/>
+    <circle cx="519" cy="247.09" r="3.7" fill="#201a28"/>
+    <circle cx="539" cy="250.89" r="3.7" fill="#201a28"/>
+    <circle cx="559" cy="250.91" r="3.7" fill="#201a28"/>
+    <circle cx="579" cy="250.86" r="3.7" fill="#201a28"/>
+    <circle cx="599" cy="250.43" r="3.7" fill="#201a28"/>
+    <circle cx="619" cy="249.78" r="3.7" fill="#201a28"/>
+    <circle cx="639" cy="250.93" r="3.7" fill="#201a28"/>
+    <polyline points="439,198.00 459,214.20 479,216.08 499,217.94 519,207.46 539,191.31 559,139.93 579,179.69 599,183.41 619,192.83 639,197.21" fill="none" stroke="#c74909" stroke-width="3" stroke-linejoin="round"/>
+    <circle cx="439" cy="198.00" r="3.7" fill="#c74909"/>
+    <circle cx="459" cy="214.20" r="3.7" fill="#c74909"/>
+    <circle cx="479" cy="216.08" r="3.7" fill="#c74909"/>
+    <circle cx="499" cy="217.94" r="3.7" fill="#c74909"/>
+    <circle cx="519" cy="207.46" r="3.7" fill="#c74909"/>
+    <circle cx="539" cy="191.31" r="3.7" fill="#c74909"/>
+    <circle cx="559" cy="139.93" r="3.7" fill="#c74909"/>
+    <circle cx="579" cy="179.69" r="3.7" fill="#c74909"/>
+    <circle cx="599" cy="183.41" r="3.7" fill="#c74909"/>
+    <circle cx="619" cy="192.83" r="3.7" fill="#c74909"/>
+    <circle cx="639" cy="197.21" r="3.7" fill="#c74909"/>
+    <circle cx="439.0" cy="198" r="5.5" fill="#ffcf37" stroke="#201a28" stroke-width="1.5"/>
+    <text x="174" y="319" text-anchor="middle" font-weight="600">128 维 · 高 16</text>
+    <path d="M44 490h260" stroke="#e0d7c6" stroke-width="1.4"/>
+    <text x="34" y="496" text-anchor="end">0</text>
+    <path d="M44 436h260" stroke="#9a8c7e" stroke-width="1.4"/>
+    <text x="34" y="442" text-anchor="end">1</text>
+    <path d="M44 382h260" stroke="#e0d7c6" stroke-width="1.4"/>
+    <text x="34" y="388" text-anchor="end">2</text>
+    <text x="104.0" y="517" text-anchor="middle">300</text>
+    <text x="204.0" y="517" text-anchor="middle">450</text>
+    <text x="304.0" y="517" text-anchor="middle">600</text>
+    <path d="M104.0 490v-156" stroke="#b57912" stroke-width="2" stroke-dasharray="3 4"/>
+    <polyline points="44,433.90 64,435.06 84,421.65 104,436.00 124,432.57 144,429.15 164,432.89 184,434.10 204,429.33 224,441.99 244,448.50 264,443.07 284,439.89 304,446.44" fill="none" stroke="#201a28" stroke-width="3" stroke-linejoin="round" stroke-dasharray="7 5"/>
+    <circle cx="44" cy="433.90" r="3.7" fill="#201a28"/>
+    <circle cx="64" cy="435.06" r="3.7" fill="#201a28"/>
+    <circle cx="84" cy="421.65" r="3.7" fill="#201a28"/>
+    <circle cx="104" cy="436.00" r="3.7" fill="#201a28"/>
+    <circle cx="124" cy="432.57" r="3.7" fill="#201a28"/>
+    <circle cx="144" cy="429.15" r="3.7" fill="#201a28"/>
+    <circle cx="164" cy="432.89" r="3.7" fill="#201a28"/>
+    <circle cx="184" cy="434.10" r="3.7" fill="#201a28"/>
+    <circle cx="204" cy="429.33" r="3.7" fill="#201a28"/>
+    <circle cx="224" cy="441.99" r="3.7" fill="#201a28"/>
+    <circle cx="244" cy="448.50" r="3.7" fill="#201a28"/>
+    <circle cx="264" cy="443.07" r="3.7" fill="#201a28"/>
+    <circle cx="284" cy="439.89" r="3.7" fill="#201a28"/>
+    <circle cx="304" cy="446.44" r="3.7" fill="#201a28"/>
+    <polyline points="104,436.00 124,434.79 144,424.24 164,427.40 184,420.41 204,411.30 224,411.56 244,409.87 264,380.49 284,379.24 304,401.17" fill="none" stroke="#c74909" stroke-width="3" stroke-linejoin="round"/>
+    <circle cx="104" cy="436.00" r="3.7" fill="#c74909"/>
+    <circle cx="124" cy="434.79" r="3.7" fill="#c74909"/>
+    <circle cx="144" cy="424.24" r="3.7" fill="#c74909"/>
+    <circle cx="164" cy="427.40" r="3.7" fill="#c74909"/>
+    <circle cx="184" cy="420.41" r="3.7" fill="#c74909"/>
+    <circle cx="204" cy="411.30" r="3.7" fill="#c74909"/>
+    <circle cx="224" cy="411.56" r="3.7" fill="#c74909"/>
+    <circle cx="244" cy="409.87" r="3.7" fill="#c74909"/>
+    <circle cx="264" cy="380.49" r="3.7" fill="#c74909"/>
+    <circle cx="284" cy="379.24" r="3.7" fill="#c74909"/>
+    <circle cx="304" cy="401.17" r="3.7" fill="#c74909"/>
+    <circle cx="104.0" cy="436" r="5.5" fill="#ffcf37" stroke="#201a28" stroke-width="1.5"/>
+    <text x="509" y="319" text-anchor="middle" font-weight="600">128 维 · 高 20</text>
+    <path d="M379 490h260" stroke="#e0d7c6" stroke-width="1.4"/>
+    <text x="369" y="496" text-anchor="end">0</text>
+    <path d="M379 436h260" stroke="#9a8c7e" stroke-width="1.4"/>
+    <text x="369" y="442" text-anchor="end">1</text>
+    <path d="M379 382h260" stroke="#e0d7c6" stroke-width="1.4"/>
+    <text x="369" y="388" text-anchor="end">2</text>
+    <text x="439.0" y="517" text-anchor="middle">300</text>
+    <text x="539.0" y="517" text-anchor="middle">450</text>
+    <text x="639.0" y="517" text-anchor="middle">600</text>
+    <path d="M439.0 490v-156" stroke="#b57912" stroke-width="2" stroke-dasharray="3 4"/>
+    <polyline points="379,433.70 399,425.35 419,407.17 439,436.00 459,454.48 479,434.26 499,453.35 519,458.79 539,458.36 559,467.86 579,471.22 599,477.86 619,479.36 639,483.53" fill="none" stroke="#201a28" stroke-width="3" stroke-linejoin="round" stroke-dasharray="7 5"/>
+    <circle cx="379" cy="433.70" r="3.7" fill="#201a28"/>
+    <circle cx="399" cy="425.35" r="3.7" fill="#201a28"/>
+    <circle cx="419" cy="407.17" r="3.7" fill="#201a28"/>
+    <circle cx="439" cy="436.00" r="3.7" fill="#201a28"/>
+    <circle cx="459" cy="454.48" r="3.7" fill="#201a28"/>
+    <circle cx="479" cy="434.26" r="3.7" fill="#201a28"/>
+    <circle cx="499" cy="453.35" r="3.7" fill="#201a28"/>
+    <circle cx="519" cy="458.79" r="3.7" fill="#201a28"/>
+    <circle cx="539" cy="458.36" r="3.7" fill="#201a28"/>
+    <circle cx="559" cy="467.86" r="3.7" fill="#201a28"/>
+    <circle cx="579" cy="471.22" r="3.7" fill="#201a28"/>
+    <circle cx="599" cy="477.86" r="3.7" fill="#201a28"/>
+    <circle cx="619" cy="479.36" r="3.7" fill="#201a28"/>
+    <circle cx="639" cy="483.53" r="3.7" fill="#201a28"/>
+    <polyline points="439,436.00 459,417.34 479,451.39 499,430.58 519,359.66 539,411.02 559,466.68 579,422.28 599,347.67 619,379.86 639,354.53" fill="none" stroke="#c74909" stroke-width="3" stroke-linejoin="round"/>
+    <circle cx="439" cy="436.00" r="3.7" fill="#c74909"/>
+    <circle cx="459" cy="417.34" r="3.7" fill="#c74909"/>
+    <circle cx="479" cy="451.39" r="3.7" fill="#c74909"/>
+    <circle cx="499" cy="430.58" r="3.7" fill="#c74909"/>
+    <circle cx="519" cy="359.66" r="3.7" fill="#c74909"/>
+    <circle cx="539" cy="411.02" r="3.7" fill="#c74909"/>
+    <circle cx="559" cy="466.68" r="3.7" fill="#c74909"/>
+    <circle cx="579" cy="422.28" r="3.7" fill="#c74909"/>
+    <circle cx="599" cy="347.67" r="3.7" fill="#c74909"/>
+    <circle cx="619" cy="379.86" r="3.7" fill="#c74909"/>
+    <circle cx="639" cy="354.53" r="3.7" fill="#c74909"/>
+    <circle cx="439.0" cy="436" r="5.5" fill="#ffcf37" stroke="#201a28" stroke-width="1.5"/>
+    <text x="340" y="552" text-anchor="middle">训练轮次 · 第 300 轮的压力分为 1</text>
+  </g>
+</svg>

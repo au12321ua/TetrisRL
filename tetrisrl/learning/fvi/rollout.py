@@ -244,7 +244,7 @@ class ResidentRollout:
     """
 
     def __init__(self, config: GameConfig, slots, seeds, policy_seed, backend=None, *,
-                 danger_slots=0, danger_settings=None, gate_slots=0, gate_starts=None, gate_cap=256):
+                 danger_slots=0, danger_settings=None, gate_slots=0, gate_starts=None, gate_cap=256, mid_path=None):
         self.config, self.policy_seed = config, policy_seed
         self.backend = backend or default_backend()
         self.seeds = iter(seeds)
@@ -253,17 +253,17 @@ class ResidentRollout:
         self.danger_slots = danger_slots
         self.danger = DangerStarts(config, policy_seed, danger_settings) if danger_slots else None
         self.danger_pending = self.danger is not None
-        self.gate = self._gate_starts(slots, gate_slots, gate_starts, gate_cap)
+        self.gate = self._gate_starts(slots, gate_slots, gate_starts, gate_cap, mid_path=mid_path)
         self.slots = [self._spawn(i) for i in range(slots)]
 
-    def _gate_starts(self, slots, gate_slots, path, cap, state=None):
+    def _gate_starts(self, slots, gate_slots, path, cap, state=None, *, mid_path=None):
         if not gate_slots:
             if state is not None:
                 raise ValueError("gate starts must stay enabled when resuming a gate checkpoint")
             return None
         if self.danger_slots or not 0 < gate_slots < slots or path is None:
             raise ValueError("gate starts require a library and both ordinary and gate slots, without danger slots")
-        return GateStarts(self.config, path, gate_slots, cap, state)
+        return GateStarts(self.config, path, gate_slots, cap, state, mid_path=mid_path)
 
     def _spawn(self, slot):
         source, origin = "empty", {}
@@ -313,7 +313,7 @@ class ResidentRollout:
 
     @classmethod
     def from_state_dict(cls, config, seeds, policy_seed, state, *, danger_slots=0, danger_settings=None,
-                        gate_slots=0, gate_starts=None, gate_cap=256):
+                        gate_slots=0, gate_starts=None, gate_cap=256, mid_path=None):
         if state.get("rules", LEGACY_RULES) != config.rules:
             raise ValueError("resident rules differ from checkpoint")
         resident = cls.__new__(cls)
@@ -332,7 +332,8 @@ class ResidentRollout:
         if gate_slots and "danger" in state:
             raise ValueError("cannot fork gate starts from a danger checkpoint")
         gate_state = state.get("gate")
-        resident.gate = resident._gate_starts(len(state["slots"]), gate_slots, gate_starts, gate_cap, gate_state)
+        resident.gate = resident._gate_starts(len(state["slots"]), gate_slots, gate_starts, gate_cap, gate_state,
+                                             mid_path=mid_path)
         resident.slots = []
         for i, saved in enumerate(state["slots"]):
             if i < gate_slots and gate_state is None:
@@ -446,7 +447,8 @@ class ResidentRollout:
                     placements += 1
                     if gate:
                         self.gate.record_step(actor["gate_source"])
-                        reason = gate_end_reason(game, self.gate.cap)
+                        reason = gate_end_reason(game, self.gate.cap, level=actor["gate_source"],
+                                                 mid=bool(self.gate.mid_sha256))
                         if reason is not None:
                             ending_gates.append((i, reason))
                     elif game.game_over:

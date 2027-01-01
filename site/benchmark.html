@@ -11,16 +11,15 @@
     <img class="block-o" src="{{ root }}assets/piece-o.svg" alt="">
   </div>
   <div class="wrap">
-    <h1>{% if zh %}早期基准测试 <span>第 1500 轮</span>{% else %}Earlier benchmark · Round 1500{% endif %}</h1>
-    <p class="lead">{{ t('How many lines can a Tetris AI clear with no preview? On a 10×20 board, we estimate','在无预览的 10×20 棋盘上，俄罗斯方块 AI 每局能消多少行？TetrisRL 第 1500 轮模型估计平均消行') }}
-      <strong>{{ mean(best.estimate) }}</strong>{{ t(' lines per game for TetrisRL at round 1,500. Our tetr-ai V2.0 port averaged','行，同规则下的 tetr-ai V2.0 移植版实测平均消行') }}
-      <strong>{{ direct.mean_lines.estimate|number }}</strong> {{ t('lines across 250 complete games.','行，共 250 局。') }}
-      {{ t('Measured in pieces, the model’s estimated mean lifetime is','按落下的方块数计算，模型估计平均寿命为移植版实测均值的') }}
-      <strong>{{ '%.2f'|format(ratio.estimate) }}{{ t('×',' 倍') }}</strong>{{ t(' the port’s direct mean.','。') }}</p>
+    <h1>{{ heading }}</h1>
+    <p class="lead">{{ t('We report screening scores, lifetime estimates in pieces and line counts separately. Each comparison uses its own protocol.', '这里分别列出模型筛选分数、以方块计的寿命估计和消行成绩。每组比较均附有自己的测量条件。') }}</p>
   </div>
 </section>
 <div class="wrap report">
   <aside>
+    <a href="#width">{{ t('Network width','网络宽度') }}</a>
+    <a href="#trajectory">{{ t('Training trajectory','训练轨迹') }}</a>
+    <a href="{{ home }}#height-comparison">{{ t('Round 1326','第 1326 轮') }}</a>
     <a href="#results">10×20 · {{ t('Long games','长局') }}</a>
     <a href="#method">{{ t('Estimation method','估计方法') }}</a>
     <a href="#complete">10×10 · {{ t('Complete games','完整对局') }}</a>
@@ -29,8 +28,15 @@
     <a href="#verify">{{ t('Verify the numbers','复算成绩') }}</a>
   </aside>
   <article>
+    {% include "width.html" %}
     <section id="results">
       <h2>{{ t('10×20 mean lines cleared','10×20 平均消行') }}</h2>
+    <p>{{ t('How many lines can a Tetris AI clear with no preview? On a 10×20 board, we estimate','在无预览的 10×20 棋盘上，俄罗斯方块 AI 每局能消多少行？TetrisRL 第 1500 轮模型估计平均消行') }}
+      <strong>{{ mean(best.estimate) }}</strong>{{ t(' lines per game for TetrisRL at round 1,500. Our tetr-ai V2.0 port averaged','行，同规则下的 tetr-ai V2.0 移植版实测平均消行') }}
+      <strong>{{ direct.mean_lines.estimate|number }}</strong> {{ t('lines across 250 complete games.','行，共 250 局。') }}
+      {{ t('Measured in pieces, the model’s estimated mean lifetime is','按落下的方块数计算，模型估计平均寿命为移植版实测均值的') }}
+      <strong>{{ '%.2f'|format(ratio.estimate) }}{{ t('×',' 倍') }}</strong>{{ t(' the port’s direct mean.','。') }}</p>
+
       <p>{{ t('With IID draws each shape has probability 1/7 on every draw, independent of past draws. Players see only the board and the current piece. No hold, no preview. They choose an orientation and column, then drop straight down. Four hidden rows allow spawning. Full rows clear before top-out, and the final clear counts.',
         '七种方块独立等概率出现（IID），每种概率为 1/7。只能看当前块和盘面，无暂存、无预览，选定朝向和列后从顶部直落。另有四行隐藏出生区。先消行，再判越界，最后一步的消行计入成绩。') }}</p>
       <table>
@@ -84,7 +90,7 @@
       <p>{{ t('For the port, we also estimated mean lifetime from 64 independent groups. The ratio of this estimate to the direct mean was','在移植版上，用 64 组独立样本做相同方法的验证，分段寿命估计与实测寿命的比值为') }}
         {{ '%.3f'|format(check.estimate) }} (95% CI {{ '%.3f–%.3f'|format(*check.ci95) }}){{ t('. The methods agree within sampling uncertainty for this heuristic. Direct validation of the neural estimate remains open.',
         '。这次对照的两种方法在抽样误差内相符。神经网络的长局估计仍待直接验证。') }}</p>
-      <a class="link" href="{{ release }}docs/h20-lifetime.md">{{ t('Derivation and worked example (Chinese)','完整推导和逐组算例') }} {{ icon('up') }}</a>
+      <a class="link" href="{{ root }}zh/h20-lifetime/">{{ t('Derivation and worked example (Chinese)','完整推导和逐组算例') }} {{ icon('up') }}</a>
     </section>
     <section id="complete">
       <h2>{{ t('10×10 complete games','10×10 完整对局') }}</h2>
@@ -131,7 +137,7 @@
       <a class="row" href="{{ source }}r1500.json">{{ t('Frozen protocol','冻结协议') }} {{ icon('up') }}</a>
       <a class="row" href="{{ source }}groups.csv">{{ t('Group counts','分组计数') }} {{ icon('up') }}</a>
       <a class="row" href="{{ source }}stages.csv">{{ t('Stage counts','逐关计数') }} {{ icon('up') }}</a>
-      <a class="row" href="{{ home }}#downloads">{{ t('Download model weights','下载模型权重') }} {{ icon('arrow') }}</a>
+      <a class="row" href="{{ home }}models/">{{ t('Download model weights','下载模型权重') }} {{ icon('arrow') }}</a>
     </section>
   </article>
 </div>

@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="wrap journal">
+  <h1>{{ heading }}</h1>
+  <p class="deck">{{ t('Both papers are English preprints by Xingyao Huang. Neither has undergone peer review.', '两篇英文预印本均由 Xingyao Huang 署名，尚未经过同行评审。') }}</p>
+  {% for name, doi, slug, article, description in [
+    ('Occupancy Measures and Undiscounted Values in Tetris: A Self-Contained Guide','25839722','occupancy-measures','occupancy-measures',
+     t('A four-move example connects board visits, value recursion and returns to an empty board. Appendix D includes seven small-board benchmarks.', '从四手棋讲起，分别用占用测度、价值递推和回空再生计算期望消行数。附录 D 给出七行小盘基准。')),
+    ('Learning to Recover in Tetris via Rare-Event Sampling','25405006','rare-event-sampling','recovery-training',
+     t('We compared three ways to continue training from the same checkpoint. On 10×20, estimated lifetime with deep restarts was ', '从同一份权重开始，我们比较了三种续训方式。在 10×20 上，深度重启版的估计平均寿命是简单重启版的 ') ~ '%.2f'|format(paper.h20['C/B'].estimate) ~ t(' times that with simple restarts.', ' 倍。'))] %}
+    <article class="publication" id="{{ slug }}">
+      <div class="rubric">2026 · {{ t('Preprint','预印本') }}{{ ' · v0.4.2' if loop.first }}</div>
+      <h2 lang="en">{{ name }}</h2>
+      <p>{{ description }}</p>
+      {% if loop.first %}<p>{{ t('Zenodo hosts only the PDF. The code for Table 2 is in this repository. The ZIP mentioned in D.4 was never uploaded.', 'Zenodo 仅提供 PDF。表 2 的复算程序收录在本仓库。附录 D.4 提到的 ZIP 未上传。') }}</p>{% endif %}
+      <div class="paths">
+        <a href="https://doi.org/10.5281/zenodo.{{ doi }}">Zenodo · PDF {{ icon('up') }}</a>
+        <a href="{{ repo }}/blob/master/papers/{{ slug }}/README.md">{{ t('Reproduction','复算说明') }} {{ icon('up') }}</a>
+        <a href="{{ root }}zh/{{ article }}/">{{ t('Read in Chinese','中文导读') }} {{ icon('arrow') }}</a>
+      </div>
+      <details><summary>BibTeX</summary><pre><code>{{ citations[loop.index0] }}</code></pre></details>
+    </article>
+  {% endfor %}
+</section>
+{% endblock %}

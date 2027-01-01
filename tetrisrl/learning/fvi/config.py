@@ -7,8 +7,12 @@ from functools import cached_property
 from math import isfinite
 from pathlib import Path
 from tetrisrl.learning.fvi import gate_plan
-from tetrisrl.learning.fvi.gate_starts import GATE_BRANCH_SEED, GATE_COLLECTION_SEED, GATE_DRAW_SEED, GATE_GAME_SEEDS
-from tetrisrl.learning.fvi.model import GEOMETRY_ARCHES, PLANE_SETS, MULTIHEIGHT_ARCHES, SPATIAL_ARCHES
+from tetrisrl.learning.fvi.gate_starts import (
+    GATE_BRANCH_SEED, GATE_COLLECTION_SEED, GATE_DRAW_SEED, GATE_GAME_SEEDS, MID_GAME_SEEDS,
+)
+from tetrisrl.learning.fvi.model import (
+    GEOMETRY_ARCHES, PLANE_SETS, MULTIHEIGHT_ARCHES, SPATIAL_ARCHES, validate_token_width,
+)
 from tetrisrl.experiments.seeds import check_learning_seeds
 
 
@@ -70,8 +74,11 @@ class FVIConfig:
     lr_batch_stages: str | None = None  # 累计轮:学习率:batch，首轮编号为 1
     piece_target: str = "observed"  # 收集时实际抽到的块，或对独立均匀的七种块逐块取最优后平均
     target_forward: str = "standard"  # 空间目标网络可选 readout_fp32 或 readout_fp16
+    token_width: int = 64
+    gate_mid_starts: str | None = None
 
     def __post_init__(self):
+        validate_token_width(self.arch, self.token_width)
         if self.arch not in ("small", "large", *MULTIHEIGHT_ARCHES) or self.plane_set not in PLANE_SETS or self.loss not in ("mse", "huber"):
             raise ValueError("invalid arch, plane set, or loss")
         if self.validation not in ("external", "inline"):
@@ -157,10 +164,18 @@ class FVIConfig:
             raise ValueError("rollout seeds exceed the assigned span")
         if type(self.gate_cap) is not int or self.gate_cap < 1 or type(self.gate_slots) is not int:
             raise ValueError("gate_cap must be positive and gate_slots must be an integer")
+        if self.gate_mid_starts is not None:
+            if not self.gate_mid_starts or not self.gate_multi_starts:
+                raise ValueError("gate_mid_starts requires the twelve-slot recovery pools")
+            object.__setattr__(self, "gate_mid_starts", str(Path(self.gate_mid_starts).resolve()))
+            for seeds in (self.rollout_seeds(), self.validation_seeds()):
+                if max(seeds.start, MID_GAME_SEEDS.start) < min(seeds.stop, MID_GAME_SEEDS.stop):
+                    raise ValueError("middle gate seeds overlap with rollout or validation seeds")
         if self.gate_multi_starts is not None:
-            if (not self.gate_multi_starts or self.gate_slots != 4
+            expected_slots = 6 if self.gate_mid_starts else 4
+            if (not self.gate_multi_starts or self.gate_slots != expected_slots
                     or self.heights() != [7, 8, 10, 12, 16, 20]):
-                raise ValueError("gate_multi_starts requires the six heights and original four height-20 slots")
+                raise ValueError(f"gate_multi_starts requires six heights and {expected_slots} height-20 slots")
             object.__setattr__(self, "gate_multi_starts", str(Path(self.gate_multi_starts).resolve()))
             for seeds in (self.rollout_seeds(), self.validation_seeds()):
                 if max(seeds.start, gate_plan.COLLECTION_SEED) < min(seeds.stop, gate_plan.GAME_SEEDS[16].stop):

@@ -1,10 +1,12 @@
 # 评估与训练数据
 
+[128 维与 256 维网络](../results/network-width/README.md)的训练轨迹和换题细测用 `python scripts/recompute_width.py` 复算。两条训练路线的起点与配置见[训练说明](../docs/width-training.md)。[数学预印本](../papers/occupancy-measures/README.md)的表 2 用 `python scripts/check_tetris_math.py --benchmarks` 复算。
+
 [六高度加权评估和第 1326 轮模型](p024/README.zh-CN.md)包含训练、复放样例及独立验收的边界。用 `python scripts/recompute_p024.py` 从分组数据复算 55 份快照的筛选，用 `python scripts/recompute_p024_controls.py` 单独核对四种线性策略。两项复算仅需 Python 和 NumPy。
 
-[论文实验与命令](paper/README.md)涵盖第 1500 轮常规续训 A、简单重启 B 和深度重启 C。运行 `python scripts/recompute_paper.py` 可单独复算这组比较。以下为原版基准。
+[论文实验与命令](paper/README.md)涵盖第 1500 轮常规续训 A、简单重启 B 和深度重启 C。运行 `python scripts/recompute_paper.py` 可单独复算这组比较。
 
-在仓库根目录运行 `python scripts/recompute.py`，可以从逐局记录和采样计数复算[首页](../README.zh-CN.md)的表格、寿命倍率和同轮险局对照。只需 Python 和 NumPy，无需模型文件、PyTorch 或 GPU。加 `--json` 可查看各关概率、重抽区间、入口来源和训练采集量。
+在仓库根目录运行 `python scripts/recompute.py`，可以从逐局记录和采样计数复算早期基准的表格、寿命倍率和同轮险局对照。只需 Python 和 NumPy，无需模型文件、PyTorch 或 GPU。加 `--json` 可查看各关概率、重抽区间、入口来源和训练采集量。
 
 | 想核对的结果 | 数据 | 统计单位 |
 |---|---|---|

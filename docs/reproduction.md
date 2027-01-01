@@ -1,14 +1,16 @@
 # 安装、训练和复现
 
+[128 维与 256 维网络](../results/network-width/README.md)的训练轨迹和换题细测用 `python scripts/recompute_width.py` 复算。两条训练路线的起点与配置见[训练说明](../docs/width-training.md)。[数学预印本](../papers/occupancy-measures/README.md)的表 2 用 `python scripts/check_tetris_math.py --benchmarks` 复算。
+
 [六高度加权评估和第 1326 轮模型](../results/p024/README.zh-CN.md)包含训练、复放样例及独立验收的边界。用 `python scripts/recompute_p024.py` 从分组数据复算 55 份快照的筛选，用 `python scripts/recompute_p024_controls.py` 单独核对四种线性策略。两项复算仅需 Python 和 NumPy。
 
-[论文实验与命令](../results/paper/README.md)涵盖第 1500 轮常规续训 A、简单重启 B 和深度重启 C。运行 `python scripts/recompute_paper.py` 可单独复算这组比较。以下为原版基准。
+[论文实验与命令](../results/paper/README.md)涵盖第 1500 轮常规续训 A、简单重启 B 和深度重启 C。运行 `python scripts/recompute_paper.py` 可单独复算这组比较。
 
 以下命令从克隆后的仓库根目录运行。模型、配置和归档数据按仓库相对路径读取。只想核对结果时，先看[复算入口](../results/README.md)。[首版技术报告](technical-report.md)介绍基础训练，[险局训练](recovery-training.md)讲解续训方案的由来，[长局寿命估计](h20-lifetime.md)给出测量方法和算例。
 
 ## 先选运行环境
 
-- **离线复算**需要 Python 和 NumPy。`python scripts/recompute.py` 输出首页成绩，`python scripts/recompute.py --json` 输出各个对照。只重算 10×20 的寿命和关口时，`python3 scripts/recompute_lifetime.py` 仅使用标准库。历史限长结果用 `python scripts/recompute_results.py`。
+- **离线复算**需要 Python 和 NumPy。`python scripts/recompute.py` 输出早期基准成绩，`python scripts/recompute.py --json` 输出各个对照。只重算 10×20 的寿命和关口时，`python3 scripts/recompute_lifetime.py` 仅使用标准库。历史限长结果用 `python scripts/recompute_results.py`。
 - **观战和快速评估**可以用 CPU。建议 Python 3.12 和 [uv](https://docs.astral.sh/uv/)。`uv sync --locked` 在 Linux 和 Windows 默认安装体积较大的 CUDA 12.8 版 PyTorch。下面第一组按锁文件安装，第二组只装 CPU 版。选用第二组时，把此页后续命令中的 `uv run --locked` 换成 `uv run --no-sync`。
 
 ```bash
@@ -17,7 +19,7 @@ uv sync --locked
 
 ```bash
 uv venv
-uv pip install --torch-backend cpu --no-sources -e . pytest
+uv pip install --torch-backend cpu --no-sources -e . pytest markdown jinja2
 ```
 
 - **训练和归档协议重放**使用 Linux 和支持 C++17 的 `g++`。正式训练和网络重放需要 CUDA。原实验环境为 RTX 4090、Python 3.12.13、NumPy 2.5.4 和 PyTorch 2.11.0+cu128。CPU 观战与归档的 `graph_fp32` 前向计算路径不同。不同设备、库版本或舍入差异可能改变接近同分的落子，随后整局轨迹也会改变。

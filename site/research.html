@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="wrap journal" id="research">
+  <h1>{{ heading }}</h1>
+  <p class="deck">{{ t('We study how a value network learns from self-play and how to measure progress when games rarely end. Articles are in Chinese.','我们用俄罗斯方块研究自我对局中的学习过程。这里记录训练中遇到的问题、我们试过的方法，以及仍然很难测准的结果。') }}</p>
+  {% set entries = articles %}
+  {% include "listing.html" %}
+</section>
+{% endblock %}

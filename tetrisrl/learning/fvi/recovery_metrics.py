@@ -3,9 +3,10 @@
 import numpy as np
 
 from tetrisrl.experiments.lifetime_library import height_sums
+from tetrisrl.learning.fvi.gate_starts import gate_low
 
 
-def recovery_counts(data, finished, pending):
+def recovery_counts(data, finished, pending, *, mid=False):
     """pending 按专项种子保存已走步数及首次判定，随常驻槽一起恢复。"""
     x, dead = data["x"], data["x_terminal"]
     height = x.shape[-1]
@@ -38,7 +39,7 @@ def recovery_counts(data, finished, pending):
             decided = True
         if not decided:
             bad = dead[span] | ((high < height*10) & (after[span] >= high))
-            crossed = np.flatnonzero(bad | (after[span] < low))
+            crossed = np.flatnonzero(bad | (after[span] < 10 * gate_low(height, level, mid)))
             if len(crossed):
                 first = int(crossed[0])
                 if bad[first]:

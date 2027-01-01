@@ -25,6 +25,10 @@ def test_model_index_identifies_published_files():
             assert "lifetime_evaluation" not in entry
             continue
         assert (ROOT / entry["lifetime_evaluation"]).is_file()
+        if entry["token_width"] > 64:
+            assert entry["evaluation_status"] == "paired_development_screen"
+            assert entry["report"] == entry["lifetime_evaluation"] == "results/network-width/README.md"
+            continue
         assert (ROOT / entry["h10_protocol"]).is_file()
         assert (ROOT / entry["h20_protocol"]).is_file()
         assert (ROOT / entry["recovery_protocol"]).is_file()
@@ -45,9 +49,20 @@ def test_snapshot_matches_the_documented_network(name):
     assert spec["gamma"] == 0.99
     assert entry["weights"] == "parameter_average"
     assert entry["training_seed"] == 101
+    assert entry["token_width"] == spec["token_width"]
+    assert entry["bytes"] == (ROOT / "models" / entry["file"]).stat().st_size
+    if entry["token_width"] > 64:
+        references = {
+            "p029-s101-r1200-avg": (128, 1200, 292849, "def8923b752734f6613f8bb91b816666c75632bff9bafe2fba29c81980132d3e"),
+            "p030-s101-r1104-avg": (256, 1104, 1137521, "62a0e8592836bbe5bbf6458c0b2ed2aa02a54a57c03d5c0020da64a408e19527"),
+        }
+        assert (entry["token_width"], entry["round"], entry["parameters"], entry["sha256"]) == references[name]
+        assert spec["board_features"]["encoding_version"] == entry["board_features_encoding_version"] == 2
+        protocol = json.loads((ROOT / entry["screening_protocol"]).read_bytes())
+        assert protocol["model_sha256"][f"{entry['token_width']}-{entry['round']}"] == entry["sha256"]
+        return
     if name == "p024-s101-r1326-avg":
         assert entry["round"] == 1326
-        assert entry["bytes"] == (ROOT / "models" / entry["file"]).stat().st_size
         assert entry["sha256"] == "01269f3a360ed19bf46c2b8feb33f99bfeff4bdd66812ca7eb2a9cff4d81a931"
         protocol = json.loads((ROOT / entry["screening_protocol"]).read_bytes())
         assert protocol["models"]["1326"] == name

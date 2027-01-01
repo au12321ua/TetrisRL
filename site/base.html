@@ -1,13 +1,14 @@
 {% set best = table.r1500.lines %}
-{% set headline = '%.2f'|format(best.estimate / unit) ~ t(' billion', ' 亿') %}
-{% set score = headline ~ t(' estimated lines per game', '行 · 每局消行估计') %}
-{% if page == 'home' %}
-{% set title = 'TetrisRL · ' ~ score %}
-{% set description = t('Our round 1500 model clears an estimated ' ~ headline ~ ' lines per game on 10×20. Compare round 1326 against it at six heights.', '第 1500 轮深度重启版在 10×20 上平均每局估计消行 ' ~ headline ~ '行。查看第 1326 轮与它在六种棋盘高度上的加权筛选结果。') %}
-{% else %}
-{% set title = t('TetrisRL · Earlier IID benchmarks and replay', 'TetrisRL · 早期 IID 基准测试与险局回放') %}
-{% set description = t('Earlier 10×20 and 10×10 results and replay for the round 1500 model and its predecessors.', '第 1500 轮默认模型与早期对手在 10×20 和 10×10 下的成绩、复算方法及险局回放。') %}
-{% endif %}
+{% set headings = {
+    'home': t('Self-play research in Tetris', '俄罗斯方块自我对局研究'),
+    'research': t('Research', '研究文章'), 'models': t('Models', '模型库'),
+    'benchmark': t('Benchmarks', '基准测试'), 'papers': t('Papers', '论文')
+} %}
+{% set heading = story.heading if page == 'story' else headings[page] %}
+{% set title = heading ~ ' · TetrisRL' %}
+{% set description = story.summary[1] if page == 'story' else t(
+   'Training value networks for straight-drop Tetris without a preview. Research notes, weights and reproducible results.',
+   '我们研究无预览、顶部直落规则下的俄罗斯方块价值网络，分享训练中的观察、模型权重与可复算数据。') %}
 {% set bench = home ~ 'benchmark/' %}
 {% set primary = models.recommended %}
 {% set source = release ~ 'results/h20-lifetime/' %}
@@ -26,7 +27,7 @@
   {% for code, url in urls.items() %}
   <link rel="alternate" hreflang="{{ code }}" href="{{ url }}">
   {% endfor %}
-  <link rel="alternate" hreflang="x-default" href="{{ urls.en }}">
+  {% if urls.en is defined %}<link rel="alternate" hreflang="x-default" href="{{ urls.en }}">{% endif %}
   <link rel="icon" href="{{ root }}assets/mark.svg">
   <meta property="og:title" content="{{ title }}">
   <meta property="og:description" content="{{ description }}">
@@ -35,13 +36,9 @@
   <link rel="stylesheet" href="{{ root }}assets/site.css">
   <script defer src="{{ root }}assets/site.js"></script>
   <script type="application/ld+json">
-  {% set extra = {'codeRepository': repo, 'programmingLanguage': 'Python'} if page == 'home' else
-     {'distribution': {'@type': 'DataDownload', 'contentUrl': base_url ~ 'results.json', 'encodingFormat': 'application/json'}} %}
-  {{ dict(extra, **{'@context': 'https://schema.org', '@type': 'SoftwareSourceCode' if page == 'home' else 'Dataset',
-      'name': title, 'url': urls[lang], 'inLanguage': lang, 'description': description,
-      'license': repo ~ '/blob/v' ~ version ~ '/LICENSE', 'version': version,
-      'author': {'@type': 'Person', 'name': 'au12321ua', 'url': 'https://github.com/au12321ua'},
-      'isBasedOn': repo ~ '/tree/v' ~ version})|tojson }}
+  {{ {'@context': 'https://schema.org', '@type': 'Article' if page == 'story' else 'WebPage',
+      'name': heading, 'url': urls[lang], 'inLanguage': lang, 'description': description,
+      'isPartOf': {'@type':'WebSite', 'name':'TetrisRL', 'url':base_url}}|tojson }}
   </script>
 </head>
 <body class="{{ page }}">
@@ -60,11 +57,9 @@
 <header class="wrap">
   <a class="brand" href="{{ home }}"><img src="{{ root }}assets/mark.svg" width="44" height="44" alt="">TetrisRL</a>
   <nav aria-label="{{ t('Main', '主导航') }}">
-    <a href="{{ home }}#rules" {% if page == 'home' %}aria-current="page"{% endif %}>{{ t('Results','成绩') }}</a>
-    <a href="{{ home }}#research">{{ t('Compare','模型对比') }}</a>
-    <a href="{{ home }}#boards">{{ t("Feature","新特征") }}</a>
-    <a href="{{ home }}#downloads">{{ t('Downloads','下载') }}</a>
-    <a href="{{ bench }}" {% if page == 'benchmark' %}aria-current="page"{% endif %}>{{ t('Benchmark','基准测试') }}</a>
+    {% for key in ['research', 'models', 'benchmark', 'papers'] %}
+    <a href="{{ home }}{{ key }}/"{% if page == key or (page == 'story' and key == 'research') %} aria-current="page"{% endif %}>{{ headings[key] }}</a>
+    {% endfor %}
   </nav>
   <div class="tools">
     <a href="{{ switch }}" lang="{{ t('zh-CN','en') }}">{{ icon('world') }}{{ t('中文','English') }}</a>
@@ -75,10 +70,10 @@
 <footer>
   <div class="wrap">
     <a class="brand" href="{{ home }}"><img src="{{ root }}assets/mark.svg" width="28" height="28" alt="">TetrisRL</a>
-    <a href="{{ repo }}/releases/tag/v{{ version }}">v{{ version }}</a>
+    <a href="{{ repo }}/releases/tag/v{{ version }}">{{ t('Release','已发布') }} v{{ version }}</a>
     <a href="{{ release }}LICENSE">MIT</a>
     <a href="{{ release }}docs/credits.md">{{ t('Credits','致谢') }}</a>
-    <a href="https://doi.org/10.5281/zenodo.25405006">{{ t('Preprint','论文预印本') }} {{ icon('up') }}</a>
+    <a href="{{ home }}papers/">{{ t('Preprint','论文预印本') }} {{ icon('up') }}</a>
     <a href="{{ release }}CITATION.cff">{{ t('Cite the software','引用软件') }} {{ icon('up') }}</a>
   </div>
 </footer>

@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="wrap journal">
+  <h1>{{ heading }}</h1>
+  <p class="deck">{{ t('All seven networks use only the board and the current piece. The command line opens the deep-restart model by default. Choose 256D to inspect the latest selection.', '七份网络都只读取棋盘和当前块。直接运行时使用深度重启版。要观察这次换题细测选中的模型，可以指定 256 维版本。') }}</p>
+  <div class="paths">
+    <a href="{{ bench }}#width">{{ t('Compare scores','比较成绩') }} {{ icon('arrow') }}</a>
+    <a href="{{ repo }}/blob/master/docs/width-training.md">{{ t('Training settings (中文)','训练配置') }} {{ icon('up') }}</a>
+  </div>
+  {% set names = {
+    'p030-s101-r1104-avg':('256d',t('Twelve-slot recovery','十二槽险局训练')),
+    'p029-s101-r1200-avg':('128d',t('Twelve-slot recovery','十二槽险局训练')),
+    'p024-s101-r1326-avg':('clear',t('Clear opportunities','消行机会特征')),
+    'p020-s101-r1500-avg':('deep',t('Deep restarts','深度重启')),
+    'p025-s101-r1500-avg':('simple',t('Simple restarts','简单重启')),
+    'p013-s101-r1500-avg':('ordinary',t('Ordinary continuation','普通续训')),
+    'p013-s101-r1200-avg':('base',t('Initial value network','基础价值网络'))
+  } %}
+  {% for key, pair in names.items() %}
+    {% set model = models.models[key] %}
+    <section class="model-file" id="{{ pair[0] }}">
+      <div>
+        <h2>{{ model.token_width }}D · {{ pair[1] }}{% if key == primary %} · {{ t('Default','默认') }}{% endif %}</h2>
+        <p>{{ t('Round ','第 ') }}{{ model.round }}{{ t('',' 轮') }}　{{ model.parameters|number }} {{ t('parameters','个参数') }}　{{ t('Training seed','训练种子') }} {{ model.training_seed }}</p>
+        <details>
+          <summary>{{ t('Run and verify','运行和校验') }}</summary>
+          <pre><code>uv run scripts/play.py --height 20 --policy {{ key }}</code></pre>
+          <small>SHA-256　<code>{{ model.sha256 }}</code></small>
+          <div class="paths"><a href="{{ repo }}/blob/master/{{ model.report }}">{{ t('Report','报告') }} ↗</a><a href="{{ repo }}/blob/master/{{ model.config }}">{{ t('Configuration','配置') }} ↗</a></div>
+        </details>
+      </div>
+      <a class="weight" href="{{ root }}assets/{{ model.file }}" download>{{ icon('download') }} .pt · {{ '%.2f'|format(model.bytes/1048576) }} MiB</a>
+    </section>
+  {% endfor %}
+  <p>{{ t('MIT-licensed averaged weights for inference. They do not include optimizer state.', '这些平均权重采用 MIT 许可，可用于推理。文件不含优化器状态。') }}</p>
+</section>
+{% endblock %}

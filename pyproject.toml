@@ -23,6 +23,7 @@ packages = ["tetrisrl"]
 
 [dependency-groups]
 dev = [
+    { include-group = "site" },
     "pytest>=9.2.0",
 ]
 site = [
