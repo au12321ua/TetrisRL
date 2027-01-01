@@ -1,9 +1,11 @@
 # TetrisRL
 
-## Unreleased · Research and wider networks
+## v0.5.0 · Research and wider networks
 
 - Added [128D and 256D models](models/README.md), training configurations and [grouped measurements](results/network-width/README.md). Deep restarts remain the default.
 - Added [small-board reproduction](papers/occupancy-measures/README.md), a [research index](docs/README.md) and bilingual navigation for the site.
+
+[v0.5.0 发布页](https://github.com/au12321ua/TetrisRL/releases/tag/v0.5.0)提供 128 维第 1200 轮与 256 维第 1104 轮的推理权重、分组数据、复算程序和 SHA-256 校验值。两份网络都从第 301 轮开始加入险局练习。命令行默认模型仍为 64 维深度重启版。
 
 ## v0.4.0 · Weighted screening and the round 1326 model
 
