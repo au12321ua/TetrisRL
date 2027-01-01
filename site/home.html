@@ -1,131 +1,40 @@
 {% extends "base.html" %}
 {% block content %}
-{% set report = repo ~ '/blob/master/results/p024/' ~ t('README.md','README.zh-CN.md') %}
-{% set candidate = models.models['p024-s101-r1326-avg'] %}
-{% set pair = p024.primary.pairs['1326/old4'] %}
 <section class="hero" id="rules">
   <div class="artwork" aria-hidden="true">
-    <img class="block-t" src="{{ root }}assets/mark.svg" alt="">
-    {% for shape in 'olsizj' %}
-    <img class="block-{{ shape }}" src="{{ root }}assets/piece-{{ shape }}.svg" alt="">
-    {% endfor %}
+    <img class="block-o" src="{{ root }}assets/piece-o.svg" alt="">
+    <img class="block-l" src="{{ root }}assets/piece-l.svg" alt="">
   </div>
-<div class="wrap split">
-    <div class="intro">
-      <div class="rubric">{{ t('Round 1500 · Deep restarts', '第 1500 轮 · 深度重启版') }}</div>
-      <h1>{% if zh %}平均每局消行 <span>{{ headline }}行</span>{% else %}<span>{{ headline }}</span> lines per game{% endif %}</h1>
-      <p class="precision">{{ icon('ci') }}{{ t('Estimated mean','抽样估计') }} · 95% {{ t('CI','置信区间') }}
-        {{ '%.2f–%.2f'|format(best.ci95[0]/unit, best.ci95[1]/unit) }}{{ t(' billion',' 亿行') }}</p>
-      <p class="lead">{{ t('On a 10×20 board, our self-play network has an estimated mean lifetime of', '在 10×20 棋盘上，这份网络的估计平均寿命为') }} <strong>{{ '%.2f'|format(high.recovery.r1500.lifetime.estimate/unit) }}{{ t(' billion pieces',' 亿块') }}</strong>{{ t(', or ', '，是同规则下 tetr-ai V2.0 移植版实测平均寿命的 ') }}<strong>{{ '%.2f'|format(ratio.estimate) }}{{ t('×',' 倍') }}</strong>{{ t(' the measured mean of our tetr-ai V2.0 port under identical rules.', '。') }}</p>
-      <p class="rule">{{ t('Seven shapes, equally likely and independent (IID). Straight drops, no preview, no hold. Lines clear before the top-out check.', '七种方块独立等概率出现（IID）。只能从顶部直落，不能预览或暂存。先消行，再判负。') }}</p>
-      <div class="actions">
-        <a class="button solid" href="#research">{{ t('Compare round 1326','对比第 1326 轮') }} {{ icon('arrow') }}</a>
-        <a class="button" href="{{ bench }}">{{ t('Long-game results','长局基准测试') }}</a>
-      </div>
-      <p class="paper-intro"><a href="https://doi.org/10.5281/zenodo.25405006">{{ t('Preprint','预印本') }} {{ icon('up') }}</a> <span lang="en">Learning to Recover in Tetris via Rare-Event Sampling</span></p>
+  <div class="wrap front">
+    <div>
+      <div class="rubric">{{ t('IID · Straight drop · No preview', '独立等概率发块 · 直落 · 无预览') }}</div>
+      <h1>256D <span>{{ t('Round', '第') }} {{ chosen.round }}{{ t('',' 轮') }}</span></h1>
+      <p>{{ t('Estimated mean lifetime on 10×20','10×20 平均寿命估计') }}</p>
+      <div class="lifetime">{{ ('%.1f' if zh else '%.2f')|format(chosen.lifetime/unit) }} <span>{{ t('billion pieces','亿块') }}</span></div>
+      <small>{{ t('95% sampling interval','95% 抽样区间') }}　{{ ('%.1f–%.1f' if zh else '%.2f–%.2f')|format(chosen.lifetime_ci95[0]/unit,chosen.lifetime_ci95[1]/unit) }}{{ t(' billion',' 亿块') }}</small>
+      <p class="context">{{ t('This checkpoint ranked first among six finalists on fresh draws. We estimate lifetime from weighted losses over a short window.','换一批来块后，这份快照在六份候选中综合分最高。我们用有限时间内的加权出局率估计一局能放多少块。') }}</p>
+      <div class="paths"><a href="{{ home }}models/#256d">{{ t('Model weights','模型权重') }} {{ icon('arrow') }}</a><a href="{{ bench }}#width">{{ t('How we measured it','评估方法') }} {{ icon('arrow') }}</a></div>
     </div>
+    {% include "curve.html" %}
+  </div>
+</section>
+<section class="wrap journal" id="research">
+  <div class="section-heading"><h2>Research</h2><a href="{{ home }}research/">{{ t('All articles','全部文章') }} {{ icon('arrow') }}</a></div>
+  {% set entries = articles[:3] %}
+  {% include "listing.html" %}
+</section>
+<div class="wrap archive-links" id="downloads">
+  <a href="{{ home }}models/">{{ t('All model downloads','查看全部模型') }} {{ icon('arrow') }}</a>
+  <a href="{{ root }}results.json" download>{{ t('Results','复算数据') }} · JSON {{ icon('download') }}</a>
+</div>
+<details class="archive">
+  <summary class="wrap">{{ t('Earlier experiments and interactive examples','早期实验与交互示例') }}</summary>
+  {% include "examples.html" %}
+  <div class="wrap split archive-view">
+    <div><h2>{{ t('Two ways to place a J', '同一个 J 的两种放法') }}</h2>
+    <p>{{ t('The original and deep-restart networks receive identical pieces. Their first different move comes on the sixth piece.','基础版与深度重启版从相同的局面开始，接到的方块也完全相同。直到第六手，它们才第一次选择了不同的落点。') }}</p>
+    <a class="more" href="{{ bench }}#replay">{{ t('Replay and data','回放与记录') }} {{ icon('arrow') }}</a></div>
     {% include "replay.html" %}
   </div>
-</section>
-
-{% macro point(label, values, total=false) %}
-  {% set v, lo, hi = values %}
-  <div class="interval{% if total %} overall{% endif %}">
-    <b>{{ label }}</b>
-    <div class="range" aria-hidden="true"><i style="left:{{ '%.3f'|format(100*(lo-0.9)) }}%;width:{{ '%.3f'|format(100*(hi-lo)) }}%"></i><span style="left:{{ '%.3f'|format(100*(v-0.9)) }}%"></span></div>
-    <div class="estimate">{{ '%.4f'|format(v) }} <small>{{ '%.4f–%.4f'|format(lo,hi) }}</small></div>
-  </div>
-{% endmacro %}
-<section class="wrap spread model-comparison" id="research">
-  <div class="copy">
-    <div class="rubric">{{ t('Weighted screening · 55 checkpoints', '加权加压法 · 55 份快照') }}</div>
-    <h2>{{ t('Round 1326 scored ', '第 1326 轮的综合筛选分') }}<br>{{ t('', '比深度重启版高 ') }}<strong>{{ '%.1f'|format(100*(pair.score[0]-1)) }}%</strong>{{ t(' higher overall', '') }}</h2>
-    <p>{{ t('We gave risky positions and tough sequences of four pieces more trials, then weighted each outcome by its probability under ordinary play. We screened 55 checkpoints at 2.36 million moves each, retested six and compared the final three at 35.98 million moves each.', '我们让险盘和难接的四手组合多试几次，再按自然概率加权计分。粗筛 55 份快照，每份模拟约 236 万手。复测 6 份后，3 份进入细筛，每份模拟约 3598 万手。') }}</p>
-    <p>{{ t('Against the round 1500 deep-restart model, the biggest difference came on 10×16. Round 1326 had a ', '和第 1500 轮深度重启版相比，新模型在 10×16 上的差距最明显，每手加权出局率低了 ') }}<strong>{{ '%.1f'|format(100*(1-1/pair.by_height[4][0])) }}%</strong>{{ t(' lower weighted top-out rate. On 10×20 the interval includes 1, so the comparison remains open.', '。在 10×20 上，区间包含 1，还难分出高下。') }}</p>
-    <a class="more" href="{{ root }}zh/weighted-pressure/">{{ t('How we chose the test settings (中文)', '从 55 份快照里怎样选出一份') }} {{ icon('arrow') }}</a>
-  </div>
-  <figure class="forest" id="height-comparison">
-    <h3>{{ t('Round 1326 vs. round 1500', '第 1326 轮与第 1500 轮逐高度对比') }}</h3>
-    <div class="interval ticks">
-      <b>{{ t('Board', '棋盘') }}</b>
-      <div><span>1.0</span><span>1.4</span><span>1.8</span></div>
-      <div>{{ t('Score · 95% CI','分数比 · 95% 区间') }}</div>
-    </div>
-    {% for height in p024.primary.heights %}
-      {{ point('10×' ~ height, pair.by_height[loop.index0]) }}
-    {% endfor %}
-    {{ point(t('All','综合'),pair.score,true) }}
-    <figcaption>{{ t('Horizontal lines show paired 95% intervals. The line at 1 marks round 1500. Values above 1 favor round 1326. We divide the weighted loss rate of round 1500 by that of round 1326 and take the geometric mean across heights.', '横线表示配对 95% 区间。竖线 1 代表第 1500 轮。用第 1500 轮的加权出局率除以第 1326 轮的出局率，比值越大，第 1326 轮表现越好。综合分取六项的几何平均。') }}</figcaption>
-  </figure>
-</section>
-
-<section class="wrap spread puzzle">
-  <div class="copy">
-    <div class="rubric">{{ t('A new board feature','新特征 · 消行机会') }}</div>
-    <h2>{{ t('Can you leave room for a piece you can’t see?', '看不见下一块，怎么给它留位置？') }}</h2>
-    <p>{{ t('The two boards match on all ten of our original geometry features. A T in the same place completes a line on A. On B, column five is still empty.', '两张实战棋盘的十项几何特征完全相同。把 T 放在同一个位置，左盘刚好消一行，右盘第 5 列还缺一格。') }}</p>
-    <p>{{ t('Try the seven shapes. Five can clear a line and survive on A, only two on B. The new model counts these opportunities on the board each move leaves behind.', '把七种方块都试一遍，左盘有 5 种能立即消行并存活，右盘只有 2 种。新网络每比较一个落点，都会算一遍走完这步后还剩几种机会。') }}</p>
-    <a class="cta" href="{{ root }}zh/clear-opportunities/">{{ t('How we found the feature (中文)', '这项特征是怎么找到的') }} {{ icon('arrow') }}</a>
-  </div>
-  <figure class="experiment" id="boards">
-    <div class="pick" hidden>
-      {% for piece, cells in shapes.items() %}
-      <button aria-pressed="{{ 'true' if piece=='T' else 'false' }}" data-piece="{{ piece }}" aria-label="{{ t('Try ', '试放 ') }}{{ piece }}">
-        {% set xmax = cells|map(attribute=1)|max %}
-        {% set ymax = cells|map(attribute=0)|max %}
-        <svg viewBox="-1 -1 {{ 9*(xmax+1)+1 }} {{ 9*(ymax+1)+1 }}" aria-hidden="true" width="{{ 8*(xmax+1) }}" height="{{ 8*(ymax+1) }}">{% for y,x in cells %}<rect x="{{ 9*x }}" y="{{ 9*y }}" width="8" height="8" rx="1" fill="currentColor"/>{% endfor %}</svg>
-        {{ piece }}
-      </button>
-      {% endfor %}
-    </div>
-    <div class="duo" data-active="T">
-      {% for board in boards %}
-      <div>
-        <div class="legend"><b>{{ 'A' if loop.first else 'B' }}</b><span>{{ t('Can clear', '可消行') }} <strong>{{ board.values()|selectattr('lines')|list|length }}/7</strong></span></div>
-        <div class="matrix" role="img" aria-label="{{ t('Board ', '棋盘 ') }}{{ 'A' if loop.first else 'B' }}">
-          {%- for cell in board.T.cells %}<i class="{{ cell }}"></i>{% endfor -%}
-        </div>
-        <div class="count">{{ t('1 line','消 1 行') if loop.first else t('No clear','未消行') }}</div>
-      </div>
-      {% endfor %}
-    </div>
-    <figcaption aria-live="polite">{{ t('T fills column 8. B still has a gap in column 5.', 'T 补上了第 8 列。右盘第 5 列还差一格。') }}</figcaption>
-    <small class="try-hint" hidden>{{ t('Try a piece above. We show a clearing move whenever one exists.', '点上方方块试放。有能消行的落点，就优先展示。') }}</small>
-    <script type="application/json" id="choices">{{ boards|tojson }}</script>
-  </figure>
-</section>
-
-<section class="resources" id="downloads">
-  <div class="wrap spread findings">
-  <div class="copy">
-    <div class="rubric">{{ t('Model & measurements', '模型与测试结果') }}</div>
-    <h2>{{ t('Try the new network', '试用第 1326 轮模型') }}</h2>
-    <p>{{ t('We trained the 79,409-parameter network from scratch for 1,200 rounds and then added recovery practice at four heights. Round 1326 is 126 rounds into that second stage.', '新网络有 79,409 个参数。我们从零训练 1200 轮，再用 300 轮在四种高度上练习脱险。第 1326 轮是这段专项训练的第 126 轮。') }}</p>
-    <p>{{ t('The 12% gain measures the screening score. Round 1326 has no independent lifetime estimate yet. The long-game result above belongs to the default round 1500 model.', '综合筛选分高 12% 不能直接换算成消行或寿命增幅。第 1326 轮尚未独立测量整局寿命。页首的长局成绩属于默认的第 1500 轮深度重启版。') }}</p>
-    <a class="more" href="{{ report }}">{{ t('Training, tests and commands','训练记录、测试结果与运行命令') }} {{ icon('up') }}</a>
-  </div>
-  <div class="shelf">
-    <a href="{{ root }}assets/{{ candidate.file }}" download>{{ t('Round 1326 · inference weights','第 1326 轮 · 推理权重') }}<small>79,409 {{ t('parameters','个参数') }}</small>{{ icon('download') }}</a>
-    <a href="{{ root }}assets/{{ current.file }}" download>{{ t('Round 1500 · deep restarts','第 1500 轮 · 深度重启版') }}<small>{{ t('Default', '默认模型') }}</small>{{ icon('download') }}</a>
-    <a href="{{ release }}scripts/evaluate_weighted.py">{{ t('Weighted evaluator', '加权加压评估程序') }}<small>Python / C++</small>{{ icon('up') }}</a>
-    <a href="{{ repo }}/blob/master/results/p024/data.md">{{ t('Recompute the selection', '从分组数据复算选模') }}<small>5,080 {{ t('records','条记录') }}</small>{{ icon('up') }}</a>
-    <a href="#height-comparison">{{ t("Round 1326 vs. round 1500","第 1326 轮与第 1500 轮对比") }}<small>95% CI</small>{{ icon("arrow") }}</a>
-    <a href="{{ root }}assets/ratios.svg">{{ t('Round 1326 vs. the ten-slot model', '与旧十槽模型的逐高度对照') }}<small>95% CI</small>{{ icon('arrow') }}</a>
-    <a href="{{ root }}results.json" download>{{ t('All recomputed results','完整复算结果') }}<small>JSON</small>{{ icon('download') }}</a>
-  </div>
-  </div>
-</section>
-<section class="wrap earlier">
-  <div class="rubric">{{ t('Earlier work', '早期工作') }}</div>
-  <p>{{ t('In the preprint, estimated lifetime with deep restarts was ', '在论文的 10×20 实验中，深度重启的估计平均寿命是简单重启的 ') }}{{ '%.2f'|format(paper.h20['C/B'].estimate) }}{{ t('× that with simple restarts on 10×20.', ' 倍。') }} <a href="{{ bench }}">{{ t('Benchmark and methods','基准测试与方法') }} ↗</a>　<a href="{{ bench }}#replay">{{ t('Replay','逐手回放') }} ↗</a></p>
-  <details>
-    <summary>{{ t('Paper, earlier weights and acknowledgments', '论文、历代模型与致谢') }}</summary>
-    <p>{{ t('Simple restarts yielded an estimated mean lifetime of ', '同一实验中，简单重启的估计平均寿命是常规续训的 ') }}{{ '%.2f'|format(paper.h20['B/A'].estimate) }}{{ t('× that of ordinary training.',' 倍。') }}</p>
-    <p><a href="{{ release }}results/paper/README.md">{{ t('Preprint experiments','论文实验') }}</a> · <a href="{{ release }}docs/reproduction.md">{{ t('Reproduction guide (中文)','复现指南') }}</a></p>
-    <p>{% for key in [primary, 'p025-s101-r1500-avg', 'p013-s101-r1500-avg', current.parent_model] %}
-      <a href="{{ root }}assets/{{ models.models[key].file }}" download>{{ [t('Deep restarts','深度重启'), t('Simple restarts','简单重启'), t('Ordinary','常规续训'), t('Parent','父模型')][loop.index0] }} · {{ models.models[key].round }} ↓</a>　
-    {% endfor %}</p>
-    <p>{{ t('Thanks to misakamm for','感谢 misakamm 开源') }} <a href="https://github.com/misakamm/tetr-ai">tetr-ai V2.0</a>{{ t('. We use its evaluation to rank the seven pieces.', '。我们用它的评分给七种块排难度。') }}</p>
-  </details>
-</section>
+</details>
 {% endblock %}

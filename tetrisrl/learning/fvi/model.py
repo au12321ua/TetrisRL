@@ -28,6 +28,12 @@ SPATIAL_ARCHES = ("spatial", *GEOMETRY_ARCHES)
 MULTIHEIGHT_ARCHES = ("canvas", "pooled", "pooled_dt8", *SPATIAL_ARCHES)
 
 
+def validate_token_width(arch, token_width):
+    choices = (64, 128, 256) if arch == OPPORTUNITY_ARCH else (64,)
+    if type(token_width) is not int or token_width not in choices:
+        raise ValueError(f"{arch} requires token_width in {choices}")
+
+
 def encode_canvas(planes, width, canvas_height=20, floor=None):
     """顶部对齐；post/pre 的地板填满，piece 为零，第四平面单独标记地板。
 
@@ -97,8 +103,10 @@ def encode_planes(planes, width, plane_set="e3"):
 class BoardValueNet(nn.Module):
     """固定尺寸卷积网络及支持多高度的画布、池化和空间注意力网络。"""
 
-    def __init__(self, arch="small", height=10, width=10, plane_set="e3", gamma=1.0, rules=LEGACY_RULES):
+    def __init__(self, arch="small", height=10, width=10, plane_set="e3", gamma=1.0, rules=LEGACY_RULES,
+                 *, token_width=64):
         super().__init__()
+        validate_token_width(arch, token_width)
         self.rules = validate_rules(rules)
         channels = len(PLANE_SETS[plane_set])
         if arch == "small":
@@ -125,8 +133,9 @@ class BoardValueNet(nn.Module):
         elif arch in SPATIAL_ARCHES:
             condition_width = len(GEOMETRY_NAMES) if arch in GEOMETRY_ARCHES else 0
             layers = [nn.Conv2d(4, 16, 3, padding=1), nn.ReLU(),
-                      nn.Conv2d(16, 32, 3, stride=(1, 2), padding=1), nn.ReLU(), SpatialValue(condition_width),
-                      nn.Linear(64, 64), nn.ReLU(), nn.Linear(64, 1)]
+                      nn.Conv2d(16, 32, 3, stride=(1, 2), padding=1), nn.ReLU(),
+                      SpatialValue(condition_width, token_width=token_width),
+                      nn.Linear(token_width, token_width), nn.ReLU(), nn.Linear(token_width, 1)]
             if condition_width:
                 self.geometry = GeometryFeatures()
             if arch == OPPORTUNITY_ARCH:
@@ -206,9 +215,10 @@ class BoardValueNet(nn.Module):
             spec["board_features"] = {"names": list(DT8_NAMES), "subtract": list(DT8_SHIFTS),
                                       "scales": list(DT8_SCALES), "encoding_version": DT8_ENCODING_VERSION}
         if self.arch in SPATIAL_ARCHES:
+            dim = self.layers[4].embedding.out_features
             spec.update({"readout": "value-token", "tokens": "height*5", "position": "sinusoidal-2d-top-row",
-                         "token_width": 64, "attention_heads": 4, "attention_layers": 2,
-                         "feedforward_width": 128, "normalization": "pre-ln", "target_block": 2048})
+                         "token_width": dim, "attention_heads": 4, "attention_layers": 2,
+                         "feedforward_width": 2 * dim, "normalization": "pre-ln", "target_block": 2048})
         if self.arch in GEOMETRY_ARCHES:
             spec["value_token_conditioning"] = "bias-free-linear-add-before-attention"
             spec["board_features"] = {"source": "post", "names": list(GEOMETRY_NAMES),
@@ -252,7 +262,7 @@ def load_board_value(path, device):
     checkpoint = torch.load(path, map_location=device, weights_only=True)
     spec = checkpoint["spec"]
     network = BoardValueNet(spec["arch"], spec["height"], spec["width"], spec["plane_set"], spec["gamma"],
-                            spec.get("rules", LEGACY_RULES))
+                            spec.get("rules", LEGACY_RULES), token_width=spec.get("token_width", 64))
     if network.arch in ("pooled_dt8", *GEOMETRY_ARCHES):
         expected = network.spec()
         keys = ("encoding", "encoding_version", "board_features")
@@ -260,6 +270,8 @@ def load_board_value(path, device):
             keys += ("value_token_conditioning",)
         if network.arch == OPPORTUNITY_ARCH:
             keys += ("randomizer", "parameters")
+            if "token_width" in spec:
+                keys += ("feedforward_width", "attention_heads", "attention_layers")
         for key in keys:
             if spec.get(key) != expected[key]:
                 raise ValueError(f"incompatible {network.arch} {key}")

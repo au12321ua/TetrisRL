@@ -1,0 +1,52 @@
+{# Geometric illustrations, intentionally independent of measured values. #}
+<svg viewBox="0 0 320 160" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <pattern id="grid-{{ item.slug }}" width="16" height="16" patternUnits="userSpaceOnUse">
+      <path d="M16 0H0V16" stroke="#d8bb78" stroke-width=".8" fill="none"/>
+    </pattern>
+  </defs>
+  <rect width="320" height="160" fill="url(#grid-{{ item.slug }})"/>
+  <g stroke="#201a28" stroke-width="1.6" stroke-linejoin="round" fill="#fffcf3">
+  {% if item.slug == 'network-width' %}
+    {% for n in [3,5,8] %}
+    <g transform="translate({{ 52+loop.index0*92 }},80) skewY(-24)">
+      {% for k in range(n) %}
+      <g transform="translate({{ k*6 }},{{ k*5 }})">
+        <rect x="-23" y="-50" width="46" height="82" fill="{{ '#ff842e' if loop.last else '#ffcf37' }}"/>
+        {% if loop.last %}
+          {% for j in range(1,5) %}<path d="M-23 {{ -50+j*16 }}h46" stroke-width="1"/>{% endfor %}
+          <path d="M-8 -50v82M8 -50v82" stroke-width="1"/>
+        {% endif %}
+      </g>
+      {% endfor %}
+    </g>
+    {% endfor %}
+  {% elif item.slug in ['checkpoint-selection','weighted-pressure'] %}
+    {% for y in [100,85,94,68,75,50,61,37,43,54] %}
+      <g transform="translate({{ loop.index*28 }},{{ y }})">
+        <path d="M0 0V{{ 135-y }}" stroke-dasharray="3 3"/>
+        {% if item.slug=='checkpoint-selection' %}
+        <rect x="-8" y="-8" width="16" height="16" fill="{{ '#ff842e' if loop.index==8 else '#ffcf37' }}"/>
+        {% else %}<circle r="{{ 4+loop.index }}" fill="{{ '#ffcf37' if loop.index%2 else '#ff842e' }}"/>{% endif %}
+      </g>
+    {% endfor %}
+    <path d="M16 135H304"/>
+  {% elif item.slug=='occupancy-measures' %}
+    {% for count in [0,4,8] %}
+      {% set y=24+loop.index0*43 %}
+      {% for i in range(8) %}
+      <rect x="{{ 48+i*28 }}" y="{{ y }}" width="28" height="28" fill="{{ ('#ff842e' if i<4 else '#ffcf37') if i<count else '#fffcf3' }}"/>
+      {% endfor %}
+    {% endfor %}
+    <path fill="none" d="M278 123Q313 83 278 38l12 4m-12-4 1 13"/>
+  {% else %}
+    {% set heights = {'recovery-training':[6,5,6,4,3,3,4,2,3,2,1,2],'clear-opportunities':[2,3,2,2,2,1,1,2,2,2,3,2], 'h20-lifetime':[1,1,2,3,2,2,3,4,3,4,5,6]} %}
+    {% for n in heights[item.slug] %}
+      {% set x=40+20*loop.index0 %}
+      {% for j in range(n) %}<rect x="{{ x }}" y="{{ 124-20*j }}" width="20" height="20" fill="{{ '#ff842e' if loop.last else '#ffcf37' }}"/>{% endfor %}
+    {% endfor %}
+    {% if item.slug=='clear-opportunities' %}<path d="M140 40h40v20h-40z" fill="#ff842e"/><path d="M160 60v36" stroke-dasharray="3 3"/>
+    {% else %}<path d="M16 75H304" stroke-dasharray="6 5"/>{% endif %}
+  {% endif %}
+  </g>
+</svg>

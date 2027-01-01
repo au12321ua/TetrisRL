@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from scripts.recompute import recompute
+from scripts.recompute_width import recompute as width_results
 from scripts.recompute_p024 import recompute as screening_results
 from scripts.plot_p024 import render as screening_plot
 from scripts.recompute_recovery import checked_archive, read_json
@@ -121,43 +122,63 @@ def example_boards():
     return boards
 
 
-def build_stories(output, env):
-    """Render the two Chinese essays from the very same files as GitHub."""
-    for slug in ("weighted-pressure", "clear-opportunities"):
-        source = (ROOT / "docs" / (slug + ".md")).read_text(encoding="utf-8")
-        title = source.splitlines()[0][2:]
-        body = markdown.markdown(source, extensions=["extra", "sane_lists"])
-        def href(match):
-            path = match[1]
-            if path.startswith(BASE + "zh/"):
-                return 'href="../' + path.removeprefix(BASE + "zh/") + '"'
-            if path.startswith(("https:", "#")):
-                return match[0]
-            if path in ("weighted-pressure.md", "clear-opportunities.md"):
-                return f'href="../{path[:-3]}/"'
-            if path.startswith("../"):
-                path = path[3:]
-            else:
-                path = "docs/" + path
-            return f'href="{REPO}/blob/master/{path}"'
+def read_articles(assets):
+    articles = read_json(SITE / "articles.json")
+    slugs = {a["slug"] for a in articles}
+    if len(slugs) != len(articles):
+        raise ValueError("Duplicate article slug")
+
+    def href(match):
+        path = match[1]
+        if path.startswith(BASE + "zh/"):
+            return 'href="../' + path.removeprefix(BASE + "zh/") + '"'
+        if path.startswith(("https:", "#")):
+            return match[0]
+        name, _, anchor = path.partition("#")
+        if name.endswith(".md") and name[:-3] in slugs and not anchor:
+            return f'href="../{name[:-3]}/"'
+        path = path[3:] if path.startswith("../") else "docs/" + path
+        return f'href="{REPO}/blob/master/{path}"'
+
+    for a in articles:
+        source = (ROOT / "docs" / (a["slug"] + ".md")).read_text(encoding="utf-8")
+        heading, body = source.split("\n", 1)
+        a["heading"] = heading.removeprefix("# ")
+        body = markdown.markdown(body, extensions=["extra", "sane_lists"])
         body = re.sub(r'href="([^"]+)"', href, body)
         for src in re.findall(r'src="(media/[^"]+)"', body):
-            shutil.copyfile(ROOT / "docs" / src, output / "assets" / Path(src).name)
-        body = body.replace('src="media/', 'src="../../assets/')
-        dest = output / "zh" / slug
-        dest.mkdir(exist_ok=True, parents=True)
-        html = env.get_template("story.html").render(title=title, body=body, slug=slug)
-        (dest / "index.html").write_text(html, encoding="utf-8")
+            shutil.copyfile(ROOT / "docs" / src, assets / Path(src).name)
+        a["body"] = body.replace('src="media/', 'src="../../assets/')
+    return articles
+
+
+def featured_run(width, models):
+    """Use the article's frozen comparison, independent of the CLI default."""
+    rows = [r for r in width["coarse"] if r["width"] == 256]
+    rounds = sorted(set(range(0, 1201, 30)) | set(range(1050, 1111, 6)))
+    if [r["round"] for r in rows] != rounds:
+        raise ValueError("Incomplete 256D curve")
+    chosen = width["fine"][0]
+    for row in width["fine"]:
+        if row["selected"]:
+            key = f"p0{29 if row['width'] == 128 else 30}-s101-r{row['round']}-avg"
+            if models["models"][key]["sha256"] != row["sha256"]:
+                raise ValueError("Model differs from the reported selection")
+    if (chosen["width"], chosen["round"], max(rows, key=lambda r: r["score"])["round"]) != (256, 1104, 1092):
+        raise ValueError("Review the selected model and article before changing data")
+    return rows, chosen
 
 
 def build(output):
     data = recompute(RESULTS)
     data["p024"] = screening_results(RESULTS / "p024")
+    data["width"] = width_results()
     high = data["h20"]
     players = {"r1200": high["network"], **high["recovery"], "tetr-ai": high["tetr-ai_direct"]}
     table = {name: {"lines": row["mean_lines"], "n": row["episodes"] if name == "tetr-ai" else row["groups"]}
              for name, row in players.items()}
     models = read_json(ROOT / "models/index.json")
+    trajectory, chosen = featured_run(data["width"], models)
     current = models["models"][models["recommended"]]
     if current["round"] != 1500:
         raise ValueError("Review the narrative and replay before changing the featured model")
@@ -177,28 +198,38 @@ def build(output):
                       trim_blocks=True, lstrip_blocks=True)
     build_pieces(env, assets)
     env.filters["number"] = lambda n: f"{n:,.0f}"
-    env.globals.update(base_url=BASE, repo=REPO, release=f"{REPO}/blob/v{version}/", version=version, models=models,
+    articles = read_articles(assets)
+    citations = re.findall(r"@misc\{.*?\n\}", (ROOT / "papers/README.md").read_text(encoding="utf-8"), re.S)
+    env.globals.update(citations=citations, articles=articles, trajectory=trajectory, chosen=chosen, width=data["width"],
+                       base_url=BASE, repo=REPO, release=f"{REPO}/blob/v{version}/", version=version, models=models,
                        current=current, boards=example_boards(), shapes={
                            name: ROTATIONS[i][0].tolist() for i, name in enumerate(PIECE_NAMES)},
                        p024=data["p024"], paper=data["paper"], replay=recovery_replay(), high=high, table=table, low=data["h10"]["summary"],
                        trials=data["continuations"], ratio=high["lifetime_ratios"]["r1500_over_tetr-ai_direct"])
     sitemap = ET.Element("urlset", xmlns="http://www.sitemaps.org/schemas/sitemap/0.9")
+    sections = ["research", "models", "benchmark", "papers"]
     for lang, prefix in ROUTES.items():
         zh = lang == "zh-CN"
-        for page, suffix in (("home", ""), ("benchmark", "benchmark/")):
+        pages = [("home", "", {})] + [(name, name + "/", {}) for name in sections]
+        if zh:
+            for i, article in enumerate(articles):
+                pages.append(("story", article["slug"] + "/", dict(
+                    story=article, following=articles[(i + 1) % len(articles)])))
+        for page, suffix, extra in pages:
             directory = output / (prefix + suffix)
             directory.mkdir(parents=True, exist_ok=True)
             root = "../" * (prefix + suffix).count("/") or "./"
             urls = {code: BASE + path + suffix for code, path in ROUTES.items()}
+            if page == "story":
+                urls = {lang: urls[lang]}
             ET.SubElement(ET.SubElement(sitemap, "url"), "loc").text = urls[lang]
             html = env.get_template(page + ".html").render(
                 page=page, lang=lang, zh=zh, t=lambda en, cn: cn if zh else en, urls=urls,
-                root=root, home=root + prefix, switch=root + ("" if zh else "zh/") + suffix,
+                root=root, home=root + prefix, **extra,
+                switch=root + ("research/#" + extra["story"]["slug"] if page == "story"
+                               else ("" if zh else "zh/") + suffix),
                 unit=1e8 if zh else 1e9)
             (directory / "index.html").write_text(html, encoding="utf-8")
-    build_stories(output, env)
-    for slug in ("weighted-pressure", "clear-opportunities"):
-        ET.SubElement(ET.SubElement(sitemap, "url"), "loc").text = BASE + "zh/" + slug + "/"
     ET.ElementTree(sitemap).write(output / "sitemap.xml", encoding="utf-8", xml_declaration=True)
 
 

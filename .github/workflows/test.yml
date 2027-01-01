@@ -16,5 +16,5 @@ jobs:
         with:
           python-version: "3.12"
       # CPU-only PyTorch keeps the install small; the lockfile pins the CUDA build.
-      - run: uv venv && uv pip install --torch-backend cpu --no-sources -e . pytest
+      - run: uv venv && uv pip install --torch-backend cpu --no-sources -e . pytest markdown jinja2
       - run: uv run --no-sync pytest -q

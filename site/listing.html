@@ -1,0 +1,13 @@
+<div class="entries">
+  {% for item in entries %}
+  <a id="{{ item.slug }}" href="{{ root }}zh/{{ item.slug }}/">
+    <div class="cover">{% include "cover.html" %}</div>
+    <div class="blurb">
+      <div class="rubric">{{ item.topic[zh|int] }}{{ t(' · 中文','') }}</div>
+      <h2>{{ item.heading if zh else item.title }}</h2>
+      <p>{{ item.summary[zh|int] }}</p>
+    </div>
+    {{ icon('arrow') }}
+  </a>
+  {% endfor %}
+</div>

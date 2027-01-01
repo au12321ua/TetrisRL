@@ -16,49 +16,52 @@ from tetrisrl.learning.fvi.spatial import AttentionBlock, SpatialValue, spatial_
 from tetrisrl.learning.fvi.targets import evaluate_blocks, target_block
 
 
-def naive_positions(height, width):
-    output = np.empty((height * width, 64))
+def naive_positions(height, width, dim=64):
+    half = dim // 2
+    output = np.empty((height * width, dim))
     for row in range(height):
         for column in range(width):
             for axis, coordinate in enumerate((row, column)):
-                for i in range(16):
-                    angle = coordinate * math.exp(-math.log(10000) * (2 * i) / 32)
-                    output[row * width + column, axis * 32 + 2 * i] = math.sin(angle)
-                    output[row * width + column, axis * 32 + 2 * i + 1] = math.cos(angle)
+                for i in range(half // 2):
+                    angle = coordinate * math.exp(-math.log(10000) * (2 * i) / half)
+                    output[row * width + column, axis * half + 2 * i] = math.sin(angle)
+                    output[row * width + column, axis * half + 2 * i + 1] = math.cos(angle)
     return output
 
 
 def naive_block(block, tokens):
     """逐样本、逐头、逐查询计算点积 softmax 与加权值，作为 SDPA 的对照。"""
-    n, length, _ = tokens.shape
-    qkv = block.qkv(block.norm1(tokens)).reshape(n, length, 3, 4, 16)
+    n, length, dim = tokens.shape
+    qkv = block.qkv(block.norm1(tokens)).reshape(n, length, 3, 4, dim // 4)
     batches = []
     for b in range(n):
         heads = []
         for head in range(4):
             q, k, v = (qkv[b, :, kind, head] for kind in range(3))
-            heads.append(torch.stack([((q[row] @ k.T) / 4).softmax(-1) @ v for row in range(length)]))
+            heads.append(torch.stack([((q[row] @ k.T) / math.sqrt(k.shape[-1])).softmax(-1) @ v for row in range(length)]))
         batches.append(torch.cat(heads, dim=-1))
     output = tokens + block.project(torch.stack(batches))
     return output + block.feedforward(block.norm2(output))
 
 
-def test_spatial_positions_match_cellwise_reference_and_keep_coordinates():
+@pytest.mark.parametrize("dim", [64, 128, 256])
+def test_spatial_positions_match_cellwise_reference_and_keep_coordinates(dim):
     for height in (1, 7, 9, 20, 27, 32):
-        actual = spatial_positions(height, 5, device="cpu", dtype=torch.float64)
-        np.testing.assert_allclose(actual, naive_positions(height, 5), atol=1e-15, rtol=1e-15)
-    short = spatial_positions(7, 5, device="cpu")
-    tall = spatial_positions(20, 5, device="cpu")
+        actual = spatial_positions(height, 5, device="cpu", dtype=torch.float64, token_width=dim)
+        np.testing.assert_allclose(actual, naive_positions(height, 5, dim), atol=1e-15, rtol=1e-15)
+    short = spatial_positions(7, 5, device="cpu", token_width=dim)
+    tall = spatial_positions(20, 5, device="cpu", token_width=dim)
     assert torch.equal(short, tall[:35])
     assert not torch.equal(tall[0], tall[5])  # 同一列，不同行
     assert not torch.equal(tall[0], tall[1])  # 同一行，不同列
 
 
-def test_attention_matches_naive_forward_and_parameter_gradients():
+@pytest.mark.parametrize("dim", [64, 128, 256])
+def test_attention_matches_naive_forward_and_parameter_gradients(dim):
     torch.manual_seed(9351000)
-    block = AttentionBlock().double()
+    block = AttentionBlock(dim).double()
     reference = copy.deepcopy(block)
-    tokens = torch.randn(2, 7, 64, dtype=torch.float64, requires_grad=True)
+    tokens = torch.randn(2, 7, dim, dtype=torch.float64, requires_grad=True)
     naive_tokens = tokens.detach().clone().requires_grad_()
     actual, expected = block(tokens), naive_block(reference, naive_tokens)
     torch.testing.assert_close(actual, expected, atol=1e-12, rtol=1e-12)

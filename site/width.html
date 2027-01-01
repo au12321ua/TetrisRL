@@ -1,0 +1,34 @@
+{% macro pieces(n) %}{{ ('%.1f' if zh else '%.2f')|format(n/unit) }}{% endmacro %}
+{% macro pct(n) %}{{ '%.1f%%'|format((n-1)*100) }}{% endmacro %}
+<section id="width">
+  <h2>{{ t('Six finalists on fresh draws','换题细测的六份快照') }}</h2>
+  <p>{{ t('At each height, we divide the weighted top-out rate of the deep-restart reference by the candidate rate. The score is the geometric mean of the six ratios. Higher scores indicate lower relative risk on these samples.', '每个高度上，我们用第 1500 轮深度重启版的加权出局率除以候选模型的出局率。综合分取六项比值的几何平均，越高表示在这批样本上相对风险越低。') }}</p>
+  <p>{{ t('All networks use independent uniform draws (IID), straight drops and no preview, hold or search. Lines clear before top-out, including the last move. Each width has one training seed (101).','方块独立等概率出现（IID），顶部直落，无预览、暂存或搜索。先消行，再判越界，最后一步也计消行。每种宽度仅有一个训练种子（101）。') }}</p>
+  {% set duration = t('10×20 · billion pieces', '10×20 寿命 · 亿块') %}
+  <table>
+    <thead><tr><th>{{ t('Width / round','宽度 / 轮次') }}</th><th>{{ t('Score','综合分') }}</th><th>{{ t('Score · 95% interval','综合分 95% 区间') }}</th><th>{{ duration }} (95%)</th></tr></thead>
+    <tbody>
+    {% for row in width.fine %}
+      <tr{% if row.selected %} class="featured"{% endif %}>
+        <th scope="row">{{ row.width }}D / {{ row.round }}{{ ' *' if row.selected }}</th>
+        <td>{{ '%.4f'|format(row.score) }}</td>
+        <td data-label="{{ t('Score 95%','分数区间') }}">{{ '%.4f–%.4f'|format(*row.ci95) }}</td>
+        <td data-label="{{ duration }}">{{ pieces(row.lifetime) }} ({{ pieces(row.lifetime_ci95[0]) }}–{{ pieces(row.lifetime_ci95[1]) }})</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% set c = width.comparison %}
+  <p>{{ t('The asterisks mark the two selected checkpoints. The 256D score exceeded the 128D score by ', '星号标出各宽度入选的快照。256 维相对 128 维的综合分高 ') }}<strong>{{ pct(c.estimate) }}</strong> (95% {{ pct(c.ci95[0]) }}–{{ pct(c.ci95[1]) }}){{ t('. The difference between rounds 1104 and 1092 remains uncertain.','。第 1104 与 1092 轮之间的差距仍不确定。') }}</p>
+  <p>{{ t('On 10×20 we pool eight groups of 768 slots and invert the mean weighted loss rate over moves 257–768. These are estimated pieces per game. The pointwise intervals reflect sampling variation only. They exclude finite-window bias, checkpoint selection and variation across training seeds.', '高 20 使用八组样本，每组 768 个槽。合并第 257～768 手的平均加权出局率后，取倒数估计每局方块数。这里没有直接运行数百亿手。逐项区间反映组间抽样波动，未覆盖有限窗口偏差、选模效应或训练种子差异。') }}</p>
+  <details id="trajectory">
+    <summary>{{ t('Screening scores by training round','逐轮粗测数据') }}</summary>
+    <p>{{ t('The recovery branches begin after round 300. Sampling budgets and draws change for the final comparison above. Keep the two rankings separate.','第 300 轮之后加入险局训练。上方细测更换了来块和采样预算，粗测和细测分别排名。') }}</p>
+    <table><thead><tr><th>{{ t('Width / round','宽度 / 轮次') }}</th><th>{{ t('Score','综合分') }}</th><th>95%</th></tr></thead>
+    <tbody>{% for row in width.coarse %}
+      <tr><th scope="row">{{ row.width }}D / {{ row.round }}</th><td>{{ '%.4f'|format(row.score) }}</td><td>{{ '%.4f–%.4f'|format(*row.ci95) }}</td></tr>
+    {% endfor %}</tbody></table>
+  </details>
+  <pre><code>python scripts/recompute_width.py</code></pre>
+  <a href="{{ repo }}/blob/master/results/network-width/README.md" class="link">{{ t('Grouped records and protocols','分组记录和测量协议') }} {{ icon('up') }}</a>
+</section>

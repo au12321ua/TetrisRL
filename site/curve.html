@@ -1,0 +1,37 @@
+<figure class="trajectory">
+  <div class="curve-head">
+    <h2>{{ t('Six-height screening score','六高度综合压力分 · 粗测') }}</h2>
+    <div class="zoom" hidden>
+      <button type="button" aria-pressed="true">{{ t('Full run','全程') }}</button>
+      <button type="button" aria-pressed="false">{{ t('Near peak','峰值附近') }}</button>
+    </div>
+  </div>
+  {% for zoom in [false, true] %}
+    {% set rows = trajectory|selectattr('round','ge',1050)|selectattr('round','le',1110)|list if zoom else trajectory %}
+    {% set low, span = (2.2,0.4) if zoom else (0,3) %}
+    {% set start, period = (1050,60) if zoom else (0,1200) %}
+    <div class="curve" {% if zoom %}hidden{% endif %} role="img"
+         aria-label="{{ t('Highest screening score at 1092. Round 1104 selected on fresh draws.', '第 1092 轮粗测最高，换题细测后选中第 1104 轮。') }}">
+      {% for tick in ([2.2,2.3,2.4,2.5,2.6] if zoom else [0,1,2,3]) %}
+      <i class="horizontal" style="bottom:{{ 100*(tick-low)/span }}%"><span>{{ tick }}</span></i>
+      {% endfor %}
+      {% for tick in ([1050,1062,1074,1086,1098,1110] if zoom else [0,300,600,900,1200]) %}
+      <span class="xtick" style="left:{{ 100*(tick-start)/period }}%">{{ tick }}</span>
+      {% endfor %}
+      {% if not zoom %}<i class="fork">{{ t('Recovery starts','加入险局训练') }}</i>{% endif %}
+      <svg viewBox="0 0 1000 300" preserveAspectRatio="none" aria-hidden="true">
+        <polyline vector-effect="non-scaling-stroke" points="{% for r in rows %}{{ 1000*(r.round-start)/period }},{{ 300*(1-(r.score-low)/span) }} {% endfor %}"/>
+      </svg>
+      {% for r in rows %}
+      <span class="dot {{ 'picked' if r.round==chosen.round else 'peak' if r.round==1092 else '' }}"
+            style="left:{{ 100*(r.round-start)/period }}%;bottom:{{ 100*(r.score-low)/span }}%"
+            data-line="{{ t('Round ', '第 ') }}{{ r.round }}{{ t('',' 轮') }} · {{ '%.4f'|format(r.score) }}"
+            data-round="{{ r.round }}"></span>
+      {% endfor %}
+    </div>
+  {% endfor %}
+  <div class="curve-key"><span>◆ 1092 {{ t('screen peak','粗测最高') }}</span><span>● 1104 {{ t('selected','细测入选') }}</span>
+    <output aria-live="off"></output></div>
+  <input hidden type="range" min="0" step="1" aria-label="{{ t('Inspect a training round','逐轮查看粗测分数') }}">
+  <figcaption>{{ t('Rounds of training. Deep restarts = 1. With one training seed, round 1104 scored ', '横轴为训练轮次，深度重启版为 1。这次训练使用一个种子，第 1104 轮换题细测得分 ') }}<strong>{{ '%.4f'|format(chosen.score) }}</strong>{{ t(' on a separate set of draws.', '。') }} <a href="{{ bench }}#trajectory">{{ t('Data table','逐轮数据') }}</a></figcaption>
+</figure>

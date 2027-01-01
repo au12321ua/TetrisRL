@@ -89,7 +89,7 @@ def _train_fvi(settings, config, output, *, device, on_round, resume, fork_from,
     torch.manual_seed(settings.seed)
     torch.set_num_threads(1)
     network = BoardValueNet(settings.arch, config.height, config.width, settings.plane_set, settings.gamma,
-                            config.rules).to(selected)
+                            config.rules, token_width=settings.token_width).to(selected)
     optimizer = torch.optim.Adam(network.parameters(), lr=settings.learning_rate_at(0), fused=selected.type == "cuda")
     generator = torch.Generator(device=selected).manual_seed(settings.seed + 1)
     predictor = Predictor(network, selected)
@@ -217,6 +217,8 @@ def _train_fvi(settings, config, output, *, device, on_round, resume, fork_from,
                     ResidentRollout(config, settings.rollout_slots, settings.rollout_seeds(), settings.seed))
     if settings.gate_slots:
         report["gate_starts_sha256"] = resident.groups[20].gate.sha256
+        if settings.gate_mid_starts:
+            report["gate_mid_starts_sha256"] = resident.groups[20].gate.mid_sha256
         if settings.gate_multi_starts:
             report["gate_multi_starts_sha256"] = {str(h): group.gate.sha256
                                                   for h, group in resident.groups.items() if group.gate and h != 20}

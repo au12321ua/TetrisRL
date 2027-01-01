@@ -1,0 +1,67 @@
+{% set pair = p024.primary.pairs["1326/old4"] %}
+{% macro point(label, values, total=false) %}
+  {% set v, lo, hi = values %}
+  <div class="interval{% if total %} overall{% endif %}">
+    <b>{{ label }}</b>
+    <div class="range" aria-hidden="true"><i style="left:{{ '%.3f'|format(100*(lo-0.9)) }}%;width:{{ '%.3f'|format(100*(hi-lo)) }}%"></i><span style="left:{{ '%.3f'|format(100*(v-0.9)) }}%"></span></div>
+    <div class="estimate">{{ '%.4f'|format(v) }} <small>{{ '%.4f–%.4f'|format(lo,hi) }}</small></div>
+  </div>
+{% endmacro %}
+<section class="wrap spread model-comparison" id="clearance-comparison">
+  <div class="copy">
+    <div class="rubric">{{ t('Weighted screening · 55 checkpoints', '加权加压法 · 55 份快照') }}</div>
+    <h2>{{ t('Round 1326 scored ', '第 1326 轮的综合筛选分') }}<br>{{ t('', '比深度重启版高 ') }}<strong>{{ '%.1f'|format(100*(pair.score[0]-1)) }}%</strong>{{ t(' higher overall', '') }}</h2>
+    <p>{{ t('We gave risky positions and tough sequences of four pieces more trials, then weighted each outcome by its probability under ordinary play. We screened 55 checkpoints at 2.36 million moves each, retested six and compared the final three at 35.98 million moves each.', '我们让险盘和难接的四手组合多试几次，再按自然概率加权计分。粗筛 55 份快照，每份模拟约 236 万手。复测 6 份后，3 份进入细筛，每份模拟约 3598 万手。') }}</p>
+    <p>{{ t('Against the round 1500 deep-restart model, the biggest difference came on 10×16. Round 1326 had a ', '和第 1500 轮深度重启版相比，新模型在 10×16 上的差距最明显，每手加权出局率低了 ') }}<strong>{{ '%.1f'|format(100*(1-1/pair.by_height[4][0])) }}%</strong>{{ t(' lower weighted top-out rate. On 10×20 the interval includes 1, so the comparison remains open.', '。在 10×20 上，区间包含 1，还难分出高下。') }}</p>
+    <a class="more" href="{{ root }}zh/weighted-pressure/">{{ t('How we chose the test settings (中文)', '加权加压法与选模过程') }} {{ icon('arrow') }}</a>
+  </div>
+  <figure class="forest" id="height-comparison">
+    <h3>{{ t('Round 1326 vs. round 1500', '第 1326 轮与第 1500 轮逐高度对比') }}</h3>
+    <div class="interval ticks">
+      <b>{{ t('Board', '棋盘') }}</b>
+      <div><span>1.0</span><span>1.4</span><span>1.8</span></div>
+      <div>{{ t('Score · 95% CI','分数比 · 95% 区间') }}</div>
+    </div>
+    {% for height in p024.primary.heights %}
+      {{ point('10×' ~ height, pair.by_height[loop.index0]) }}
+    {% endfor %}
+    {{ point(t('All','综合'),pair.score,true) }}
+    <figcaption>{{ t('Horizontal lines show paired 95% intervals. The line at 1 marks round 1500. Values above 1 favor round 1326. We divide the weighted loss rate of round 1500 by that of round 1326 and take the geometric mean across heights.', '横线表示配对 95% 区间。竖线 1 代表第 1500 轮。用第 1500 轮的加权出局率除以第 1326 轮的出局率，比值越大，第 1326 轮表现越好。综合分取六项的几何平均。') }}</figcaption>
+  </figure>
+</section>
+
+<section class="wrap spread puzzle">
+  <div class="copy">
+    <div class="rubric">{{ t('A new board feature','新特征 · 消行机会') }}</div>
+    <h2>{{ t('Counting opportunities to clear a line', '下一手的消行机会') }}</h2>
+    <p>{{ t('The two boards match on all ten of our original geometry features. A T in the same place completes a line on A. On B, column five is still empty.', '两张实战棋盘的十项几何特征完全相同。把 T 放在同一个位置，左盘刚好消一行，右盘第 5 列还缺一格。') }}</p>
+    <p>{{ t('Try the seven shapes. Five can clear a line and survive on A, only two on B. The new model counts these opportunities on the board each move leaves behind.', '把七种方块都试一遍，左盘有 5 种能立即消行并存活，右盘只有 2 种。新网络每比较一个落点，都会算一遍走完这步后还剩几种机会。') }}</p>
+    <a class="cta" href="{{ root }}zh/clear-opportunities/">{{ t('How we found the feature (中文)', '这项特征是怎么找到的') }} {{ icon('arrow') }}</a>
+  </div>
+  <figure class="experiment" id="boards">
+    <div class="pick" hidden>
+      {% for piece, cells in shapes.items() %}
+      <button aria-pressed="{{ 'true' if piece=='T' else 'false' }}" data-piece="{{ piece }}" aria-label="{{ t('Try ', '试放 ') }}{{ piece }}">
+        {% set xmax = cells|map(attribute=1)|max %}
+        {% set ymax = cells|map(attribute=0)|max %}
+        <svg viewBox="-1 -1 {{ 9*(xmax+1)+1 }} {{ 9*(ymax+1)+1 }}" aria-hidden="true" width="{{ 8*(xmax+1) }}" height="{{ 8*(ymax+1) }}">{% for y,x in cells %}<rect x="{{ 9*x }}" y="{{ 9*y }}" width="8" height="8" rx="1" fill="currentColor"/>{% endfor %}</svg>
+        {{ piece }}
+      </button>
+      {% endfor %}
+    </div>
+    <div class="duo" data-active="T">
+      {% for board in boards %}
+      <div>
+        <div class="legend"><b>{{ 'A' if loop.first else 'B' }}</b><span>{{ t('Can clear', '可消行') }} <strong>{{ board.values()|selectattr('lines')|list|length }}/7</strong></span></div>
+        <div class="matrix" role="img" aria-label="{{ t('Board ', '棋盘 ') }}{{ 'A' if loop.first else 'B' }}">
+          {%- for cell in board.T.cells %}<i class="{{ cell }}"></i>{% endfor -%}
+        </div>
+        <div class="count">{{ t('1 line','消 1 行') if loop.first else t('No clear','未消行') }}</div>
+      </div>
+      {% endfor %}
+    </div>
+    <figcaption aria-live="polite">{{ t('T fills column 8. B still has a gap in column 5.', 'T 补上了第 8 列。右盘第 5 列还差一格。') }}</figcaption>
+    <small class="try-hint" hidden>{{ t('Try a piece above. We show a clearing move whenever one exists.', '点上方方块试放。有能消行的落点，就优先展示。') }}</small>
+    <script type="application/json" id="choices">{{ boards|tojson }}</script>
+  </figure>
+</section>

@@ -79,7 +79,11 @@ if (viewer) setupViewer(viewer);
 
 function openSection() {
   const target = document.getElementById(location.hash.slice(1));
-  if (target instanceof HTMLDetailsElement) target.open = true;
+  const parent = target?.closest("details");
+  if (parent && !parent.open) {
+    parent.open = true;
+    target.scrollIntoView();
+  }
 }
 window.addEventListener("hashchange", openSection);
 openSection();
@@ -119,3 +123,41 @@ if (choices) {
   document.querySelector(".try-hint").hidden = false;
   display("T");
 }
+
+function setupTrajectory(figure) {
+  const plots = figure.querySelectorAll(".curve");
+  const buttons = figure.querySelectorAll(".zoom button");
+  const slider = figure.querySelector("input");
+  const value = figure.querySelector("output");
+  let points;
+  let active;
+  function inspect(index) {
+    active?.classList.remove("inspected");
+    active = points[index];
+    active.classList.add("inspected");
+    value.textContent = active.dataset.line;
+    slider.value = index;
+    slider.setAttribute("aria-valuetext", value.textContent);
+  }
+  function select(index) {
+    plots.forEach((plot, i) => { plot.hidden = i !== index; });
+    buttons.forEach((button, i) => button.setAttribute("aria-pressed", String(i === index)));
+    points = Array.from(plots[index].querySelectorAll(".dot"));
+    slider.max = points.length - 1;
+    inspect(points.findIndex(point => point.classList.contains("picked")));
+  }
+  buttons.forEach((button, i) => button.onclick = () => select(i));
+  slider.oninput = () => inspect(slider.valueAsNumber);
+  for (const plot of plots) {
+    plot.onpointermove = plot.onpointerdown = event => {
+      const box = plot.getBoundingClientRect();
+      const x = (event.clientX - box.left) / box.width * 100;
+      const distances = points.map(point => Math.abs(parseFloat(point.style.left) - x));
+      inspect(distances.indexOf(Math.min(...distances)));
+    };
+  }
+  select(0);
+  figure.querySelector(".zoom").hidden = false;
+  slider.hidden = false;
+}
+document.querySelectorAll(".trajectory").forEach(setupTrajectory);

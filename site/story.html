@@ -1,26 +1,25 @@
-<!doctype html>
-<html lang="zh-CN">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{ title }} · TetrisRL</title>
-  <link rel="canonical" href="{{ base_url }}zh/{{ slug }}/">
-  <link rel="icon" href="../../assets/mark.svg">
-  <link rel="stylesheet" href="../../assets/site.css">
-  <script type="application/ld+json">{{ {'@context':'https://schema.org', '@type':'Article', 'url':base_url ~ 'zh/' ~ slug ~ '/', 'headline':title, 'inLanguage':'zh-CN'}|tojson }}</script>
-</head>
-<body class="story">
-<header class="wrap">
-  <a class="brand" href="../"><img src="../../assets/mark.svg" alt="" width="40" height="40">TetrisRL</a>
-  <div class="tools"><a href="../">研究首页</a><a href="{{ repo }}/blob/master/docs/{{ slug }}.md">GitHub ↗</a></div>
-</header>
-<main class="essay">
-  <div class="rubric">研究笔记　/　{{ '模型评估' if slug=='weighted-pressure' else '棋盘特征' }}</div>
-  <article>{{ body|safe }}</article>
+{% extends "base.html" %}
+{% block content %}
+<div class="essay">
+  <div class="rubric"><a href="../research/">Research</a> / {{ story.topic[1] }}</div>
+  <article>
+    <h1>{{ story.heading }}</h1>
+    {% set item = story %}
+    <div class="story-art">{% include "cover.html" %}</div>
+    {% for section in story.body.split('<!-- training-figure -->') %}
+      {{ section|safe }}
+      {% if not loop.last %}
+        {% if story.slug == 'checkpoint-selection' %}
+          {% include "curve.html" %}
+        {% elif story.slug == 'network-width' %}
+          {% include "height20.html" %}
+        {% endif %}
+      {% endif %}
+    {% endfor %}
+  </article>
   <div class="next-story">
-    {% if slug == 'weighted-pressure' %}<a href="../clear-opportunities/">接着读　看不见下一块，怎么给它留位置？ →</a>
-    {% else %}<a href="../weighted-pressure/">接着读　一局几十亿手，怎么挑模型？ →</a>{% endif %}
+    <a href="{{ repo }}/blob/master/docs/{{ story.slug }}.md">GitHub 原文 ↗</a>
+    <a href="../{{ following.slug }}/">延伸阅读　{{ following.heading }} →</a>
   </div>
-</main>
-</body>
-</html>
+</div>
+{% endblock %}

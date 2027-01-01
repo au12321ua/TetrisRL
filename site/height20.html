@@ -1,0 +1,17 @@
+<figure class="height-plot">
+  <strong>10×20 压力分 · 每 30 轮粗测</strong>
+  <div class="curve" role="img" aria-label="第 630 到 1200 轮，前十个测点两线交错，后十个测点 256 维在大部分轮次得分较高。">
+    {% for y in [0,3,6,9] %}
+      <i class="horizontal" style="bottom:{{ y/9*100 }}%"><span>{{ y }}</span></i>
+    {% endfor %}
+    {% for r in [630,780,930,1080,1200] %}
+      <span class="xtick" style="left:{{ (r-630)/570*100 }}%">{{ r }}</span>
+    {% endfor %}
+    <svg viewBox="0 0 570 180" preserveAspectRatio="none" aria-hidden="true">
+    {% for w in [128,256] %}
+      <polyline vector-effect="non-scaling-stroke" points="{% for r in width.coarse if r.width==w and r.round>=630 and r.round%30==0 %}{{ r.round-630 }},{{ 180-20*r.by_height['20'] }} {% endfor %}"/>
+    {% endfor %}
+    </svg>
+  </div>
+  <figcaption>橙色实线为 256 维，深色虚线为 128 维。横轴为训练轮次，深度重启版的分数为 1。曲线连接同一训练种子的测点，未绘出抽样区间。</figcaption>
+</figure>

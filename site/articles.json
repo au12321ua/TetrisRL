@@ -1,0 +1,44 @@
+[
+  {
+    "slug": "network-width",
+    "topic": ["Training", "模型训练"],
+    "title": "Can a wider network learn to play on both short and tall boards?",
+    "summary": ["After we added recovery practice on tall boards, our 64D network cleared fewer lines on short ones. We tried widening the network to see if it could retain both skills.", "64 维模型练习脱险后，在 10 行高的棋盘上，平均每局的消行数却少了两成。我们想知道，更宽的网络能否同时记住两种下法。"]
+  },
+  {
+    "slug": "checkpoint-selection",
+    "topic": ["Weighted sampling", "加权加压法的应用"],
+    "title": "Why we started recovery training 900 rounds earlier",
+    "summary": ["Faster evaluations let us look between checkpoints. A decline on tall boards around round 300 changed when we started practicing recovery.", "过去我们常在训练快结束时挑几个整百轮测成绩。有了加权加压法，我们回头看了整段训练，发现高盘上的退步很早就开始了。"]
+  },
+  {
+    "slug": "occupancy-measures",
+    "topic": ["Theory", "数学基础"],
+    "title": "Three ways to count expected lines",
+    "summary": ["Training and evaluation led us to count the same lines in different ways. On a one-row board, we can check the connection by hand.", "训练时我们估计一个落点的价值，测量时我们把长局分段。借一张只有一行的棋盘，看看两种算法怎样联系起来。"]
+  },
+  {
+    "slug": "clear-opportunities",
+    "topic": ["Features", "棋盘特征"],
+    "title": "Counting opportunities to clear a line",
+    "summary": ["Before seeing the next piece, how can we tell which placements leave an opportunity to clear a line? We found two boards that our ten features could not distinguish.", "还不知道下一块是什么时，我们想比较两种落法给下一手留下的消行机会。原有的十项特征能看出差别吗？"]
+  },
+  {
+    "slug": "weighted-pressure",
+    "topic": ["Evaluation", "模型评估"],
+    "title": "Comparing checkpoints with weighted sampling",
+    "summary": ["To choose among 55 checkpoints, we sampled difficult positions more often and accounted for their frequency in ordinary play.", "我们希望在有限的时间里比较 55 份权重。怎样让出局更常见，又能保留正常发块下的比较意义？"]
+  },
+  {
+    "slug": "recovery-training",
+    "topic": ["Training", "模型训练"],
+    "title": "Starting self-play in difficult positions",
+    "summary": ["Our model reached dangerous positions less often than a simpler player, but struggled to recover. We saved those positions for practice.", "和用来对照的程序相比，第一版模型更少遇险，遇险后却更容易出局。我们把这些难得见到的棋盘存下来，专门练习脱险。"]
+  },
+  {
+    "slug": "h20-lifetime",
+    "topic": ["Measurement", "长局测量"],
+    "title": "Estimating the length of a game",
+    "summary": ["After 30 million pieces per game, 18 of 20 games were still running. We looked for a way to estimate game length from near misses.", "把每局上限提高到 3000 万块，20 局里还有 18 局没有结束。我们试着用一次次遇险和脱险的记录估计整局寿命。"]
+  }
+]
